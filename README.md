@@ -1,3 +1,13 @@
+<p align="center">
+  <img src="assets/image.png" width="100%" alt="E-Absensi SMKN 5 Kota Bekasi">
+</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/Status-Active-success?style=flat-square">
+  <img src="https://img.shields.io/badge/HTML5-orange?style=flat-square&logo=html5&logoColor=white">
+  <img src="https://img.shields.io/badge/JavaScript-yellow?style=flat-square&logo=javascript&logoColor=black">
+  <img src="https://img.shields.io/badge/Responsive-Design-purple?style=flat-square">
+</p>
+
 # E-Absensi SMKN 5 Kota Bekasi
 
 Sistem absensi digital untuk siswa SMKN 5 Kota Bekasi. Dibuat untuk menghadirkan proses presensi yang lebih praktis, cepat, dan terorganisir.
