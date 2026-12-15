@@ -4,343 +4,998 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Sistem Absensi Digital - SMKN 5 Kota Bekasi</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', "system-ui", "sans-serif"],
+              mono: ['"JetBrains Mono"', "monospace"],
+            },
+            colors: {
+              navy: {
+                800: "#142B5E",
+                900: "#0F2147",
+                950: "#0A1733",
+              },
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      body {
+        background-color: #f5f4f0;
+        color: #111827;
+      }
+
+      .bg-paper-dots {
+        background-color: #f5f4f0;
+        background-image: radial-gradient(#d8d5cc 1px, transparent 1px);
+        background-size: 20px 20px;
+      }
+
+      .bg-blueprint {
+        background-color: #0f2147;
+        background-image:
+          linear-gradient(
+            to right,
+            rgba(255, 255, 255, 0.05) 1px,
+            transparent 1px
+          ),
+          linear-gradient(
+            to bottom,
+            rgba(255, 255, 255, 0.05) 1px,
+            transparent 1px
+          );
+        background-size: 26px 26px;
+      }
+
+      @keyframes fadeSlideUp {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .animate-enter {
+        animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      .thin-scroll::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      .thin-scroll::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .thin-scroll::-webkit-scrollbar-thumb {
+        background: #d6d3cb;
+        border-radius: 9999px;
+      }
+    </style>
   </head>
-  <body class="bg-gray-100 font-sans antialiased">
+  <body
+    class="bg-paper-dots font-sans antialiased selection:bg-blue-100 selection:text-blue-900"
+  >
     <!-- Halaman Login -->
-    <div
-      id="login-page"
-      class="min-h-screen flex items-center justify-center px-4"
-    >
-      <div
-        class="max-w-md w-full bg-white rounded-xl shadow-lg p-8 border border-gray-200"
-      >
-        <div class="text-center mb-8">
+    <div id="login-page">
+      <div class="min-h-screen flex items-center justify-center px-4 py-6">
+        <div
+          class="animate-enter max-w-[620px] w-full bg-white rounded-2xl shadow-[0_18px_50px_-15px_rgba(15,33,71,0.14)] border border-stone-200/90 overflow-hidden grid grid-cols-1 md:grid-cols-12"
+        >
+          <!-- Info Sekolah -->
           <div
-            class="mx-auto w-fit bg-blue-900 rounded-lg flex items-center justify-center text-white text-base font-bold mb-3 shadow-md px-4 py-2 text-center"
-          >
-            RPL
-          </div>
-          <h2 class="text-2xl font-bold text-gray-800">SMKN 5 KOTA BEKASI</h2>
-          <p class="text-sm text-gray-500 mt-1">
-            Sistem Absensi Terpadu Berbasis GPS & Foto
-          </p>
-        </div>
-
-        <div
-          id="login-error"
-          class="hidden mb-4 p-3 bg-red-100 text-red-700 text-sm rounded-lg border border-red-200 text-center"
-        >
-          NIS tidak terdaftar atau password salah!
-        </div>
-        <form id="login-form" onsubmit="handleLogin(event)">
-          <div class="mb-4">
-            <label class="block text-sm font-semibold text-gray-700 mb-2"
-              >Username (NIS)</label
-            >
-            <input
-              type="text"
-              id="username"
-              class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition"
-              required
-            />
-          </div>
-          <div class="mb-6">
-            <label class="block text-sm font-semibold text-gray-700 mb-2"
-              >Password (NIS)</label
-            >
-            <input
-              type="password"
-              id="password"
-              class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition"
-              required
-            />
-          </div>
-          <button
-            type="submit"
-            class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition shadow-md"
-          >
-            Masuk ke Sistem
-          </button>
-        </form>
-      </div>
-    </div>
-
-    <!-- Halaman Dashboard -->
-    <div id="dashboard-page" class="hidden min-h-screen bg-gray-100">
-      <header
-        class="bg-blue-700 text-white shadow-md px-6 py-4 flex justify-between items-center"
-      >
-        <h1 class="text-lg font-bold tracking-wide">E-ABSENSI SMKN 5</h1>
-        <button
-          onclick="handleLogout()"
-          class="bg-red-500 hover:bg-red-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition"
-        >
-          Keluar
-        </button>
-      </header>
-
-      <main
-        class="max-w-4xl w-full mx-auto p-4 md:p-6 flex flex-col justify-start gap-4 mb-10"
-      >
-        <!-- Notifikasi Lupa Absen Pulang -->
-        <div
-          id="warning-pulang"
-          class="hidden bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded shadow"
-        >
-          <p class="font-bold">Peringatan!</p>
-          <p class="text-sm">
-            Anda tercatat tidak melakukan Absen Pulang pada hari sebelumnya.
-          </p>
-        </div>
-
-        <!-- Profil & Status GPS -->
-        <div
-          class="bg-white rounded-xl shadow p-4 md:p-6 border border-gray-200 flex flex-col md:flex-row md:justify-between md:items-center gap-3"
-        >
-          <div>
-            <h2 id="student-name" class="text-xl font-bold text-gray-800">-</h2>
-            <p class="text-gray-500 text-sm mt-1">
-              NIS: <span id="student-nis">-</span> |
-              <span id="student-class" class="font-semibold">-</span>
-            </p>
-          </div>
-
-          <!-- Indikator GPS -->
-          <div
-            class="bg-gray-50 px-4 py-3 rounded-lg border border-gray-200 text-sm flex items-center gap-3"
+            class="md:col-span-5 bg-blueprint text-white p-5 flex flex-col justify-between gap-4 relative overflow-hidden"
           >
             <div
-              id="gps-spinner"
-              class="animate-spin h-5 w-5 border-2 border-blue-600 border-t-transparent rounded-full"
-            ></div>
-            <div
-              id="gps-icon"
-              class="hidden h-3 w-3 rounded-full bg-green-500"
-            ></div>
-            <div class="flex-1">
-              <p class="font-bold text-gray-700">Status Lokasi</p>
-              <p id="gps-status" class="text-gray-500 text-xs">
-                Mencari sinyal GPS...
+              class="flex-1 flex flex-col items-center justify-center text-center py-2"
+            >
+              <div
+                class="w-16 h-16 rounded-2xl bg-white p-1.5 shadow-md flex items-center justify-center mb-3"
+              >
+                <img
+                  src="logo-smkn5.jpg"
+                  alt="Logo SMKN 5 Kota Bekasi"
+                  class="w-full h-full object-contain"
+                />
+              </div>
+              <span
+                class="block text-[10px] font-mono uppercase tracking-widest text-blue-200/80"
+                >SMKN 5 Kota Bekasi</span
+              >
+              <span
+                class="block text-sm font-extrabold tracking-tight text-white mt-0.5"
+                >E-Absensi Siswa</span
+              >
+            </div>
+
+            <div class="space-y-2">
+              <div class="grid grid-cols-2 gap-2">
+                <div
+                  class="rounded-xl bg-white/[0.06] border border-white/10 px-2.5 py-2"
+                >
+                  <p
+                    class="text-[10px] font-mono uppercase tracking-wider text-slate-300"
+                  >
+                    Jam Masuk
+                  </p>
+                  <p
+                    class="text-xs font-mono font-bold text-white mt-0.5 tabular-nums"
+                  >
+                    06:30 WIB
+                  </p>
+                </div>
+                <div
+                  class="rounded-xl bg-white/[0.06] border border-white/10 px-2.5 py-2"
+                >
+                  <p
+                    class="text-[10px] font-mono uppercase tracking-wider text-slate-300"
+                  >
+                    Jam Pulang
+                  </p>
+                  <p
+                    class="text-xs font-mono font-bold text-white mt-0.5 tabular-nums"
+                  >
+                    15:00 WIB
+                  </p>
+                </div>
+              </div>
+
+              <div
+                class="flex items-center justify-between rounded-xl bg-navy-950/60 border border-white/10 px-3 py-2 text-xs"
+              >
+                <span class="flex items-center gap-2 text-slate-300">
+                  <span class="relative flex h-2 w-2">
+                    <span
+                      class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"
+                    ></span>
+                    <span
+                      class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"
+                    ></span>
+                  </span>
+                  Sistem Aktif
+                </span>
+                <span
+                  id="login-clock"
+                  class="font-mono text-[11px] text-blue-200 tabular-nums"
+                  >-</span
+                >
+              </div>
+            </div>
+          </div>
+
+          <!-- Form Login -->
+          <div class="md:col-span-7 p-5 md:p-6 flex flex-col justify-center">
+            <div class="mb-3.5">
+              <span
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-[11px] font-semibold text-stone-600 mb-2"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+                Akses Peserta Didik
+              </span>
+              <h2 class="text-lg font-extrabold text-gray-900 tracking-tight">
+                Masuk ke Sistem
+              </h2>
+              <p class="text-xs text-gray-500 mt-0.5">
+                Masukkan NIS sebagai username dan password.
               </p>
             </div>
-            <button
-              type="button"
-              onclick="retryLocation()"
-              class="text-xs bg-blue-100 hover:bg-blue-200 text-blue-700 px-2 py-1 rounded"
-            >
-              Coba Lagi
-            </button>
-          </div>
-        </div>
 
-        <!-- Form Absensi -->
-        <div
-          class="bg-white rounded-xl shadow border border-gray-200 overflow-hidden"
-        >
-          <div
-            class="p-5 bg-gray-50 border-b border-gray-200 flex justify-between items-center"
-          >
-            <h3 class="font-bold text-gray-800">Isi Kehadiran Hari Ini</h3>
-            <p class="text-xs text-gray-500 font-bold" id="live-time">-</p>
-          </div>
-          <div class="p-6">
+            <div
+              id="login-error"
+              class="hidden mb-3.5 p-3 bg-red-50 text-red-700 text-xs sm:text-sm rounded-xl border border-red-200"
+            >
+              <div class="flex items-center gap-2">
+                <svg
+                  class="w-4 h-4 shrink-0 text-red-600"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"
+                  />
+                </svg>
+                <span>NIS tidak terdaftar atau password salah!</span>
+              </div>
+            </div>
+
             <form
-              id="attendance-form"
-              onsubmit="submitAttendance(event)"
-              class="space-y-5"
+              id="login-form"
+              onsubmit="handleLogin(event)"
+              class="space-y-3"
             >
-              <!-- TIPE ABSENSI -->
               <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-2"
-                  >Tipe Absensi</label
+                <label
+                  for="username"
+                  class="block text-[11px] font-bold uppercase tracking-wider text-gray-600 mb-1.5"
+                  >Username (NIS)</label
                 >
-                <div class="grid grid-cols-2 gap-3">
-                  <label
-                    id="label-masuk"
-                    class="border border-gray-200 rounded-lg p-3 flex items-center justify-center gap-2 cursor-pointer transition"
+                <div class="relative">
+                  <span
+                    class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400"
                   >
-                    <input
-                      type="radio"
-                      name="tipe_absen"
-                      value="Masuk"
-                      checked
-                      class="text-blue-600 focus:ring-blue-500"
-                      onchange="validateForm()"
-                    />
-                    <span class="text-sm font-medium text-gray-700"
-                      >Masuk (06.30)</span
+                    <svg
+                      class="w-4 h-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="2"
                     >
-                  </label>
-                  <label
-                    id="label-pulang"
-                    class="border border-gray-200 rounded-lg p-3 flex items-center justify-center gap-2 cursor-pointer transition"
-                  >
-                    <input
-                      type="radio"
-                      name="tipe_absen"
-                      value="Pulang"
-                      class="text-purple-600 focus:ring-purple-500"
-                      onchange="validateForm()"
-                    />
-                    <span class="text-sm font-medium text-gray-700"
-                      >Pulang (15.00)</span
-                    >
-                  </label>
-                </div>
-                <p id="absen-msg" class="text-xs mt-2 text-red-600 hidden"></p>
-              </div>
-
-              <!-- Status Kehadiran -->
-              <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-2"
-                  >Keterangan</label
-                >
-                <div class="grid grid-cols-3 gap-3">
-                  <label
-                    class="border border-gray-200 rounded-lg p-3 flex items-center justify-center gap-2 cursor-pointer hover:bg-green-50 transition"
-                  >
-                    <input
-                      type="radio"
-                      name="status"
-                      value="Hadir"
-                      checked
-                      class="text-green-600 focus:ring-green-500"
-                      onchange="toggleAttachment()"
-                    />
-                    <span class="text-sm font-medium text-gray-700">Hadir</span>
-                  </label>
-                  <label
-                    class="border border-gray-200 rounded-lg p-3 flex items-center justify-center gap-2 cursor-pointer hover:bg-yellow-50 transition"
-                  >
-                    <input
-                      type="radio"
-                      name="status"
-                      value="Izin"
-                      class="text-yellow-600 focus:ring-yellow-500"
-                      onchange="toggleAttachment()"
-                    />
-                    <span class="text-sm font-medium text-gray-700">Izin</span>
-                  </label>
-                  <label
-                    class="border border-gray-200 rounded-lg p-3 flex items-center justify-center gap-2 cursor-pointer hover:bg-red-50 transition"
-                  >
-                    <input
-                      type="radio"
-                      name="status"
-                      value="Sakit"
-                      class="text-red-600 focus:ring-red-500"
-                      onchange="toggleAttachment()"
-                    />
-                    <span class="text-sm font-medium text-gray-700">Sakit</span>
-                  </label>
-                </div>
-              </div>
-
-              <!-- Alasan Izin/Sakit (Hanya muncul saat Izin / Sakit) -->
-              <div
-                id="reason-section"
-                class="hidden bg-gray-50 p-4 rounded-lg border border-gray-200"
-              >
-                <label class="block text-sm font-semibold text-gray-700 mb-2"
-                  >Alasan Izin/Sakit</label
-                >
-                <textarea
-                  id="keterangan-text"
-                  rows="2"
-                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Tuliskan alasan lengkap..."
-                ></textarea>
-              </div>
-
-              <!-- Upload Foto Bukti (Selalu tampil untuk Hadir, Izin, maupun Sakit) -->
-              <div
-                id="upload-section"
-                class="bg-gray-50 p-4 rounded-lg border border-gray-200 space-y-3"
-              >
-                <div>
-                  <label
-                    id="upload-label"
-                    class="block text-sm font-semibold text-gray-700 mb-2"
-                    >Upload Foto Bukti Kehadiran (Selfie / Lokasi)</label
-                  >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"
+                      />
+                    </svg>
+                  </span>
                   <input
-                    type="file"
-                    id="file-upload"
-                    accept="image/*,.pdf"
+                    type="text"
+                    id="username"
+                    inputmode="numeric"
+                    autocomplete="username"
+                    placeholder="Contoh: 242510001"
+                    oninput="hideLoginError()"
+                    class="w-full pl-9 pr-3.5 py-2 bg-stone-50/70 border border-stone-300 rounded-xl font-mono text-sm text-gray-900 placeholder:font-sans placeholder:text-gray-400 focus:bg-white focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 focus:outline-none transition"
                     required
-                    class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                   />
-                  <p class="text-xs text-gray-400 mt-1">
-                    Wajib dilampirkan untuk semua status kehadiran. Maksimal
-                    ukuran file 3MB (JPG, PNG, WebP, atau PDF).
-                  </p>
                 </div>
+              </div>
 
-                <!-- Preview Foto / Bukti -->
-                <div id="preview-container" class="hidden">
-                  <p class="text-xs font-semibold text-gray-600 mb-1">
-                    Pratinjau Bukti:
-                  </p>
-                  <img
-                    id="photo-preview"
-                    src=""
-                    alt="Pratinjau Bukti"
-                    class="hidden max-h-48 rounded-lg border border-gray-300 object-cover shadow-sm"
+              <div>
+                <label
+                  for="password"
+                  class="block text-[11px] font-bold uppercase tracking-wider text-gray-600 mb-1.5"
+                  >Password (NIS)</label
+                >
+                <div class="relative">
+                  <span
+                    class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400"
+                  >
+                    <svg
+                      class="w-4 h-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"
+                      />
+                    </svg>
+                  </span>
+                  <input
+                    type="password"
+                    id="password"
+                    autocomplete="current-password"
+                    placeholder="Masukkan NIS Anda"
+                    oninput="hideLoginError()"
+                    class="w-full pl-9 pr-10 py-2 bg-stone-50/70 border border-stone-300 rounded-xl font-mono text-sm text-gray-900 placeholder:font-sans placeholder:text-gray-400 focus:bg-white focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 focus:outline-none transition"
+                    required
                   />
-                  <p
-                    id="file-preview-info"
-                    class="hidden text-xs text-gray-600 break-all"
-                  ></p>
+                  <button
+                    type="button"
+                    onclick="togglePasswordVisibility()"
+                    aria-label="Tampilkan password"
+                    class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-700 transition"
+                  >
+                    <svg
+                      id="eye-icon"
+                      class="w-4 h-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"
+                      />
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                      />
+                    </svg>
+                  </button>
                 </div>
               </div>
 
               <button
                 type="submit"
-                id="submit-btn"
-                disabled
-                class="w-full bg-gray-400 text-white font-medium py-3 rounded-lg transition shadow-md"
+                class="w-full mt-1 bg-navy-900 hover:bg-blue-700 active:scale-[0.99] text-white text-sm font-semibold py-2.5 px-4 rounded-xl transition duration-150 shadow-sm flex items-center justify-center gap-2"
               >
-                Mencari Lokasi Anda...
+                <span>Masuk ke Sistem</span>
+                <svg
+                  class="w-4 h-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"
+                  />
+                </svg>
               </button>
-
-              <div
-                id="submit-status"
-                class="hidden text-sm rounded-lg p-3 border whitespace-pre-line"
-              ></div>
             </form>
           </div>
         </div>
+      </div>
+    </div>
 
-        <!-- Riwayat -->
-        <div
-          class="bg-white rounded-xl shadow border border-gray-200 overflow-hidden"
+    <!-- Halaman Dashboard -->
+    <div id="dashboard-page" class="hidden">
+      <div class="min-h-screen flex flex-col">
+        <header
+          class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-stone-200/90"
         >
-          <div class="p-5 bg-gray-50 border-b border-gray-200">
-            <h3 class="font-bold text-gray-800">
-              Riwayat Anda (Perangkat Ini)
-            </h3>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr
-                  class="bg-gray-100 text-gray-600 uppercase tracking-wider font-semibold border-b"
+          <div
+            class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex justify-between items-center gap-3"
+          >
+            <div class="flex items-center gap-3">
+              <div
+                class="w-10 h-10 rounded-xl bg-white border border-stone-200/90 p-1 flex items-center justify-center shadow-sm shrink-0"
+              >
+                <img
+                  src="logo-smkn5.jpg"
+                  alt="Logo SMKN 5 Kota Bekasi"
+                  class="w-full h-full object-contain"
+                />
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h1
+                    class="text-sm sm:text-base font-extrabold tracking-tight text-gray-900"
+                  >
+                    E-ABSENSI
+                  </h1>
+                  <span
+                    class="hidden sm:inline-block px-2 py-0.5 rounded-md bg-blue-50 border border-blue-100 text-[10px] font-mono font-bold text-blue-700"
+                    >SMKN 5</span
+                  >
+                </div>
+                <p class="text-[11px] text-gray-500 hidden sm:block">
+                  Sistem Presensi Digital Siswa • Kota Bekasi
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <div
+                class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-stone-100 border border-stone-200/80 text-xs font-mono text-gray-700"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                <span id="header-clock" class="tabular-nums">-</span>
+              </div>
+              <button
+                onclick="handleLogout()"
+                class="inline-flex items-center gap-1.5 bg-white hover:bg-red-50 text-gray-700 hover:text-red-700 border border-stone-200 hover:border-red-200 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition"
+              >
+                <svg
+                  class="w-4 h-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
                 >
-                  <th class="px-4 py-3">Waktu</th>
-                  <th class="px-4 py-3">Tipe</th>
-                  <th class="px-4 py-3">Status</th>
-                  <th class="px-4 py-3">Info / Jarak</th>
-                </tr>
-              </thead>
-              <tbody
-                id="attendance-history-table"
-                class="text-gray-700 divide-y divide-gray-100"
-              ></tbody>
-            </table>
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"
+                  />
+                </svg>
+                <span>Keluar</span>
+              </button>
+            </div>
           </div>
-        </div>
-      </main>
+        </header>
+
+        <main
+          class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-5 animate-enter"
+        >
+          <!-- Notifikasi Lupa Absen Pulang -->
+          <div
+            id="warning-pulang"
+            class="hidden bg-red-50 border border-red-200 text-red-800 px-4 py-3.5 rounded-2xl shadow-sm"
+          >
+            <div class="flex items-start gap-3">
+              <div
+                class="w-8 h-8 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0 mt-0.5"
+              >
+                <svg
+                  class="w-4 h-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"
+                  />
+                </svg>
+              </div>
+              <div>
+                <p class="text-sm font-bold text-red-900">
+                  Peringatan Absen Pulang Kemarin
+                </p>
+                <p class="text-xs sm:text-sm text-red-700 mt-0.5">
+                  Anda tercatat melakukan Absen Masuk tetapi tidak melakukan
+                  Absen Pulang pada hari sebelumnya.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Profil & Status GPS -->
+          <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div
+              class="lg:col-span-7 bg-white rounded-2xl border border-stone-200/90 shadow-sm p-5 flex flex-col justify-between gap-4"
+            >
+              <div class="flex items-start justify-between gap-4">
+                <div class="flex items-center gap-3.5 min-w-0">
+                  <div
+                    id="student-avatar"
+                    class="w-12 h-12 rounded-2xl bg-navy-900 text-white font-bold text-base flex items-center justify-center shrink-0 shadow-sm tracking-tight"
+                  >
+                    --
+                  </div>
+                  <div class="min-w-0">
+                    <p
+                      class="text-[11px] font-mono uppercase tracking-wider text-gray-400"
+                    >
+                      Kartu Peserta Didik
+                    </p>
+                    <h2
+                      id="student-name"
+                      class="text-base sm:text-lg font-extrabold text-gray-900 truncate"
+                    >
+                      -
+                    </h2>
+                    <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                      <span
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-stone-100 border border-stone-200 text-xs font-mono font-medium text-gray-700"
+                      >
+                        NIS: <span id="student-nis">-</span>
+                      </span>
+                      <span
+                        id="student-class"
+                        class="inline-flex items-center px-2.5 py-0.5 rounded-md bg-blue-50 border border-blue-200/70 text-xs font-bold text-blue-800"
+                        >-</span
+                      >
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                class="grid grid-cols-3 gap-2.5 pt-3.5 border-t border-stone-100"
+              >
+                <div
+                  class="rounded-xl bg-stone-50/90 border border-stone-200/70 px-3 py-2"
+                >
+                  <p class="text-[11px] text-gray-500 font-medium">Total Log</p>
+                  <p
+                    id="stat-total"
+                    class="text-base font-mono font-bold text-gray-900 tabular-nums mt-0.5"
+                  >
+                    0
+                  </p>
+                </div>
+                <div
+                  class="rounded-xl bg-emerald-50/60 border border-emerald-200/60 px-3 py-2"
+                >
+                  <p class="text-[11px] text-emerald-700 font-medium">Hadir</p>
+                  <p
+                    id="stat-hadir"
+                    class="text-base font-mono font-bold text-emerald-800 tabular-nums mt-0.5"
+                  >
+                    0
+                  </p>
+                </div>
+                <div
+                  class="rounded-xl bg-amber-50/60 border border-amber-200/60 px-3 py-2"
+                >
+                  <p class="text-[11px] text-amber-700 font-medium">
+                    Izin / Sakit
+                  </p>
+                  <p
+                    id="stat-izin-sakit"
+                    class="text-base font-mono font-bold text-amber-800 tabular-nums mt-0.5"
+                  >
+                    0
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="lg:col-span-5 bg-white rounded-2xl border border-stone-200/90 shadow-sm p-5 flex flex-col justify-between gap-4"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span
+                    class="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center"
+                  >
+                    <svg
+                      class="w-4 h-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"
+                      />
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"
+                      />
+                    </svg>
+                  </span>
+                  <div>
+                    <p class="text-xs font-bold text-gray-900">
+                      Status Lokasi GPS
+                    </p>
+                    <p class="text-[11px] text-gray-400">
+                      Validasi jarak ke SMKN 5
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onclick="retryLocation()"
+                  class="inline-flex items-center gap-1.5 text-xs font-semibold bg-stone-100 hover:bg-blue-50 text-gray-700 hover:text-blue-700 border border-stone-200 hover:border-blue-200 px-3 py-1.5 rounded-lg transition"
+                >
+                  <svg
+                    class="w-3.5 h-3.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
+                    />
+                  </svg>
+                  <span>Coba Lagi</span>
+                </button>
+              </div>
+
+              <div
+                id="gps-card-box"
+                class="rounded-xl bg-stone-50 border border-stone-200/80 px-4 py-3.5 flex items-center gap-3.5 transition-colors"
+              >
+                <div
+                  id="gps-spinner"
+                  class="animate-spin h-5 w-5 border-2 border-blue-600 border-t-transparent rounded-full shrink-0"
+                ></div>
+                <span
+                  id="gps-icon"
+                  class="hidden h-3 w-3 shrink-0 rounded-full bg-green-500"
+                ></span>
+                <div class="min-w-0 flex-1">
+                  <p
+                    id="gps-status"
+                    class="text-xs sm:text-sm font-medium text-gray-500 leading-snug"
+                  >
+                    Mencari sinyal GPS...
+                  </p>
+                </div>
+              </div>
+
+              <div
+                class="flex items-center justify-between text-[11px] text-gray-400 font-mono"
+              >
+                <span>LAT -6.203068</span>
+                <span>LON 107.019460</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Form Absensi -->
+            <div
+              class="lg:col-span-7 bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden"
+            >
+              <div
+                class="px-5 py-4 bg-stone-50/80 border-b border-stone-200/80 flex flex-wrap justify-between items-center gap-2"
+              >
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                  <h3 class="text-sm sm:text-base font-extrabold text-gray-900">
+                    Isi Kehadiran Hari Ini
+                  </h3>
+                </div>
+                <p
+                  id="live-time"
+                  class="text-[11px] text-gray-600 font-mono font-medium bg-white px-2.5 py-1 rounded-lg border border-stone-200 tabular-nums"
+                >
+                  -
+                </p>
+              </div>
+
+              <div class="p-5 sm:p-6">
+                <form
+                  id="attendance-form"
+                  onsubmit="submitAttendance(event)"
+                  class="space-y-6"
+                >
+                  <div>
+                    <div class="flex items-center justify-between mb-2.5">
+                      <label
+                        class="block text-xs font-bold uppercase tracking-wider text-gray-600"
+                        >Tipe Absensi</label
+                      >
+                      <span class="text-[11px] text-gray-400"
+                        >Pilih sesi presensi</span
+                      >
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                      <label
+                        id="label-masuk"
+                        class="relative border-2 border-stone-200 rounded-xl p-3.5 flex items-center gap-3 cursor-pointer transition hover:border-blue-300"
+                      >
+                        <input
+                          type="radio"
+                          name="tipe_absen"
+                          value="Masuk"
+                          checked
+                          class="w-4 h-4 text-blue-600 focus:ring-blue-500 shrink-0"
+                          onchange="validateForm()"
+                        />
+                        <div class="min-w-0">
+                          <span class="block text-sm font-bold text-gray-900"
+                            >Absen Masuk</span
+                          >
+                          <span
+                            class="block text-[11px] font-mono text-gray-500"
+                            >Mulai 06.30 WIB</span
+                          >
+                        </div>
+                      </label>
+
+                      <label
+                        id="label-pulang"
+                        class="relative border-2 border-stone-200 rounded-xl p-3.5 flex items-center gap-3 cursor-pointer transition hover:border-blue-300"
+                      >
+                        <input
+                          type="radio"
+                          name="tipe_absen"
+                          value="Pulang"
+                          class="w-4 h-4 text-blue-600 focus:ring-blue-500 shrink-0"
+                          onchange="validateForm()"
+                        />
+                        <div class="min-w-0">
+                          <span class="block text-sm font-bold text-gray-900"
+                            >Absen Pulang</span
+                          >
+                          <span
+                            class="block text-[11px] font-mono text-gray-500"
+                            >Mulai 15.00 WIB</span
+                          >
+                        </div>
+                      </label>
+                    </div>
+                    <p
+                      id="absen-msg"
+                      class="hidden text-xs mt-2.5 px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-red-700 font-medium"
+                    ></p>
+                  </div>
+
+                  <div>
+                    <label
+                      class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-2.5"
+                      >Keterangan Kehadiran</label
+                    >
+                    <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+                      <label
+                        id="status-card-hadir"
+                        class="border-2 border-stone-200 rounded-xl p-3 flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition"
+                      >
+                        <input
+                          type="radio"
+                          name="status"
+                          value="Hadir"
+                          checked
+                          class="w-4 h-4 text-emerald-600 focus:ring-emerald-500"
+                          onchange="toggleAttachment()"
+                        />
+                        <span class="text-xs sm:text-sm font-bold text-gray-800"
+                          >Hadir</span
+                        >
+                      </label>
+
+                      <label
+                        id="status-card-izin"
+                        class="border-2 border-stone-200 rounded-xl p-3 flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition"
+                      >
+                        <input
+                          type="radio"
+                          name="status"
+                          value="Izin"
+                          class="w-4 h-4 text-amber-600 focus:ring-amber-500"
+                          onchange="toggleAttachment()"
+                        />
+                        <span class="text-xs sm:text-sm font-bold text-gray-800"
+                          >Izin</span
+                        >
+                      </label>
+
+                      <label
+                        id="status-card-sakit"
+                        class="border-2 border-stone-200 rounded-xl p-3 flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition"
+                      >
+                        <input
+                          type="radio"
+                          name="status"
+                          value="Sakit"
+                          class="w-4 h-4 text-red-600 focus:ring-red-500"
+                          onchange="toggleAttachment()"
+                        />
+                        <span class="text-xs sm:text-sm font-bold text-gray-800"
+                          >Sakit</span
+                        >
+                      </label>
+                    </div>
+                  </div>
+
+                  <div
+                    id="reason-section"
+                    class="hidden bg-amber-50/50 p-4 rounded-xl border border-amber-200/80"
+                  >
+                    <label
+                      for="keterangan-text"
+                      class="block text-xs font-bold uppercase tracking-wider text-amber-900 mb-2"
+                      >Alasan Izin / Sakit</label
+                    >
+                    <textarea
+                      id="keterangan-text"
+                      rows="2"
+                      class="w-full px-3.5 py-2.5 bg-white border border-amber-200 rounded-xl text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 transition"
+                      placeholder="Tuliskan alasan lengkap dengan jelas..."
+                    ></textarea>
+                  </div>
+
+                  <div
+                    id="upload-section"
+                    class="bg-stone-50/80 p-4 rounded-xl border border-stone-200/90 space-y-3"
+                  >
+                    <div class="flex items-center justify-between gap-2">
+                      <label
+                        id="upload-label"
+                        for="file-upload"
+                        class="block text-xs font-bold uppercase tracking-wider text-gray-700"
+                      >
+                        Upload Foto Bukti Kehadiran (Selfie / Lokasi)
+                      </label>
+                      <span
+                        class="text-[10px] font-mono font-semibold text-gray-500 bg-white px-2 py-0.5 rounded border border-stone-200 shrink-0"
+                        >MAX 3MB</span
+                      >
+                    </div>
+
+                    <div
+                      id="dropzone-box"
+                      class="relative rounded-xl border-2 border-dashed border-stone-300 bg-white hover:border-blue-400 hover:bg-blue-50/30 transition p-4 text-center"
+                    >
+                      <input
+                        type="file"
+                        id="file-upload"
+                        accept="image/*,.pdf"
+                        required
+                        class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                      />
+                      <div
+                        class="flex flex-col items-center gap-1.5 pointer-events-none"
+                      >
+                        <div
+                          class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"
+                        >
+                          <svg
+                            class="w-5 h-5"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            stroke-width="2"
+                          >
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"
+                            />
+                          </svg>
+                        </div>
+                        <p
+                          class="text-xs sm:text-sm font-semibold text-gray-800"
+                        >
+                          Klik untuk pilih file atau seret ke sini
+                        </p>
+                        <p class="text-[11px] text-gray-400">
+                          Mendukung JPG, PNG, WebP, atau PDF • Wajib untuk semua
+                          status
+                        </p>
+                      </div>
+                    </div>
+
+                    <div
+                      id="preview-container"
+                      class="hidden bg-white rounded-xl border border-stone-200 p-3 space-y-2.5"
+                    >
+                      <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-bold text-gray-700">
+                          Pratinjau Bukti Terpilih
+                        </p>
+                        <button
+                          type="button"
+                          onclick="resetAttachment(true)"
+                          class="text-[11px] font-semibold text-red-600 hover:text-red-700 hover:underline"
+                        >
+                          Hapus File
+                        </button>
+                      </div>
+                      <img
+                        id="photo-preview"
+                        src=""
+                        alt="Pratinjau Bukti"
+                        class="hidden max-h-52 w-full rounded-lg border border-stone-200 object-contain bg-stone-50"
+                      />
+                      <p
+                        id="file-preview-info"
+                        class="hidden text-xs font-mono text-gray-600 break-all bg-stone-50 px-2.5 py-1.5 rounded-lg border border-stone-200/70"
+                      ></p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    id="submit-btn"
+                    disabled
+                    class="w-full bg-stone-300 text-white font-bold py-3.5 px-4 rounded-xl transition duration-150 shadow-sm text-sm"
+                  >
+                    Mencari Lokasi Anda...
+                  </button>
+
+                  <div
+                    id="submit-status"
+                    class="hidden text-xs sm:text-sm rounded-xl p-3.5 border whitespace-pre-line font-medium"
+                  ></div>
+                </form>
+              </div>
+            </div>
+
+            <!-- Status Hari Ini & Riwayat -->
+            <div class="lg:col-span-5 space-y-5">
+              <div
+                class="bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden"
+              >
+                <div
+                  class="px-5 py-3.5 bg-stone-50/80 border-b border-stone-200/80 flex items-center justify-between"
+                >
+                  <h3 class="text-sm font-extrabold text-gray-900">
+                    Progres Hari Ini
+                  </h3>
+                  <span
+                    id="today-date-badge"
+                    class="text-[11px] font-mono text-gray-500"
+                    >-</span
+                  >
+                </div>
+                <div class="p-4 space-y-2.5">
+                  <div
+                    class="flex items-center justify-between rounded-xl border border-stone-200/80 bg-stone-50/50 px-3.5 py-2.5"
+                  >
+                    <div>
+                      <p class="text-xs font-bold text-gray-800">Absen Masuk</p>
+                      <p class="text-[11px] font-mono text-gray-400">
+                        Batas tepat waktu 06:30
+                      </p>
+                    </div>
+                    <span
+                      id="today-masuk-badge"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-stone-200/70 text-gray-600"
+                      >Belum</span
+                    >
+                  </div>
+
+                  <div
+                    class="flex items-center justify-between rounded-xl border border-stone-200/80 bg-stone-50/50 px-3.5 py-2.5"
+                  >
+                    <div>
+                      <p class="text-xs font-bold text-gray-800">
+                        Absen Pulang
+                      </p>
+                      <p class="text-[11px] font-mono text-gray-400">
+                        Dibuka mulai 15:00
+                      </p>
+                    </div>
+                    <span
+                      id="today-pulang-badge"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-stone-200/70 text-gray-600"
+                      >Belum</span
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <div
+                class="bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden"
+              >
+                <div
+                  class="px-5 py-3.5 bg-stone-50/80 border-b border-stone-200/80 flex items-center justify-between gap-2"
+                >
+                  <div>
+                    <h3 class="text-sm font-extrabold text-gray-900">
+                      Riwayat Perangkat Ini
+                    </h3>
+                    <p class="text-[11px] text-gray-500">
+                      Tersimpan otomatis setelah terkirim ke server
+                    </p>
+                  </div>
+                  <span
+                    id="history-count"
+                    class="px-2.5 py-1 rounded-lg bg-white border border-stone-200 text-xs font-mono font-bold text-gray-700 tabular-nums"
+                    >0</span
+                  >
+                </div>
+                <div
+                  class="overflow-x-auto max-h-[380px] overflow-y-auto thin-scroll"
+                >
+                  <table
+                    class="w-full text-left border-collapse text-xs sm:text-sm"
+                  >
+                    <thead
+                      class="sticky top-0 bg-stone-100/95 backdrop-blur-sm z-10"
+                    >
+                      <tr
+                        class="text-[11px] font-mono text-gray-500 uppercase tracking-wider border-b border-stone-200"
+                      >
+                        <th class="px-4 py-2.5 font-semibold">Waktu</th>
+                        <th class="px-3 py-2.5 font-semibold">Tipe</th>
+                        <th class="px-3 py-2.5 font-semibold">Status</th>
+                        <th class="px-4 py-2.5 font-semibold">Info</th>
+                      </tr>
+                    </thead>
+                    <tbody
+                      id="attendance-history-table"
+                      class="text-gray-700 divide-y divide-stone-100"
+                    ></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
     </div>
 
     <script>
@@ -351,7 +1006,7 @@
       // KOORDINAT SMKN 5 KOTA BEKASI
       const SCHOOL_LAT = -6.203068;
       const SCHOOL_LON = 107.01946;
-      const MAX_DISTANCE = 500000; // Maksimal radius 300 meter
+      const MAX_DISTANCE = 300; // Maksimal radius 300 meter
 
       const studentsDatabase = [
         { nis: "242510001", name: "AHMAD RIFKY DEWANTO", class: "XII RPL 1" },
@@ -1214,39 +1869,206 @@
       let userDistance = null;
 
       window.onload = function () {
+        updateClock();
         setInterval(updateClock, 1000);
         const savedUser = localStorage.getItem("logged_in_student");
         if (savedUser) {
           currentSessionUser = JSON.parse(savedUser);
           showDashboard();
         }
+        syncOptionStyles();
       };
 
+      function getInitials(name) {
+        const parts = String(name || "")
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean);
+        if (parts.length === 0) return "--";
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+      }
+
+      function togglePasswordVisibility() {
+        const input = document.getElementById("password");
+        const icon = document.getElementById("eye-icon");
+        if (input.type === "password") {
+          input.type = "text";
+          icon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />`;
+        } else {
+          input.type = "password";
+          icon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />`;
+        }
+      }
+
+      function hideLoginError() {
+        document.getElementById("login-error").classList.add("hidden");
+      }
+
+      function setSubmitButton(isReady, text) {
+        const btnSubmit = document.getElementById("submit-btn");
+        btnSubmit.classList.remove(
+          "bg-stone-300",
+          "bg-emerald-600",
+          "hover:bg-emerald-700",
+          "cursor-not-allowed",
+        );
+
+        if (isReady) {
+          btnSubmit.disabled = false;
+          btnSubmit.classList.add("bg-emerald-600", "hover:bg-emerald-700");
+        } else {
+          btnSubmit.disabled = true;
+          btnSubmit.classList.add("bg-stone-300", "cursor-not-allowed");
+        }
+        btnSubmit.innerText = text;
+      }
+
+      function syncOptionStyles() {
+        const radioMasuk = document.querySelector('input[value="Masuk"]');
+        const radioPulang = document.querySelector('input[value="Pulang"]');
+        const labelMasuk = document.getElementById("label-masuk");
+        const labelPulang = document.getElementById("label-pulang");
+
+        const tipeItems = [
+          { radio: radioMasuk, label: labelMasuk },
+          { radio: radioPulang, label: labelPulang },
+        ];
+        for (let i = 0; i < tipeItems.length; i++) {
+          const item = tipeItems[i];
+          item.label.classList.remove(
+            "border-blue-600",
+            "bg-blue-50/60",
+            "border-stone-200",
+            "bg-stone-100",
+            "opacity-50",
+            "cursor-not-allowed",
+          );
+          if (item.radio.disabled) {
+            item.label.classList.add(
+              "border-stone-200",
+              "bg-stone-100",
+              "opacity-50",
+              "cursor-not-allowed",
+            );
+          } else if (item.radio.checked) {
+            item.label.classList.add("border-blue-600", "bg-blue-50/60");
+          } else {
+            item.label.classList.add("border-stone-200");
+          }
+        }
+
+        const selectedStatus = document.querySelector(
+          'input[name="status"]:checked',
+        ).value;
+        const cardHadir = document.getElementById("status-card-hadir");
+        const cardIzin = document.getElementById("status-card-izin");
+        const cardSakit = document.getElementById("status-card-sakit");
+
+        cardHadir.classList.remove(
+          "border-stone-200",
+          "border-emerald-600",
+          "bg-emerald-50/60",
+        );
+        cardIzin.classList.remove(
+          "border-stone-200",
+          "border-amber-500",
+          "bg-amber-50/60",
+        );
+        cardSakit.classList.remove(
+          "border-stone-200",
+          "border-red-500",
+          "bg-red-50/60",
+        );
+
+        if (selectedStatus === "Hadir") {
+          cardHadir.classList.add("border-emerald-600", "bg-emerald-50/60");
+        } else {
+          cardHadir.classList.add("border-stone-200");
+        }
+
+        if (selectedStatus === "Izin") {
+          cardIzin.classList.add("border-amber-500", "bg-amber-50/60");
+        } else {
+          cardIzin.classList.add("border-stone-200");
+        }
+
+        if (selectedStatus === "Sakit") {
+          cardSakit.classList.add("border-red-500", "bg-red-50/60");
+        } else {
+          cardSakit.classList.add("border-stone-200");
+        }
+      }
+
+      function setGpsBox(state, textHtml) {
+        const spinner = document.getElementById("gps-spinner");
+        const icon = document.getElementById("gps-icon");
+        const statusText = document.getElementById("gps-status");
+        const cardBox = document.getElementById("gps-card-box");
+
+        statusText.classList.remove(
+          "text-gray-500",
+          "text-emerald-700",
+          "text-red-700",
+        );
+        cardBox.classList.remove(
+          "bg-stone-50",
+          "border-stone-200/80",
+          "bg-emerald-50/60",
+          "border-emerald-200",
+          "bg-red-50/60",
+          "border-red-200",
+        );
+        icon.classList.remove("bg-green-500", "bg-red-500");
+
+        if (state === "loading") {
+          spinner.classList.remove("hidden");
+          icon.classList.add("hidden");
+          statusText.classList.add("text-gray-500");
+          cardBox.classList.add("bg-stone-50", "border-stone-200/80");
+          statusText.innerText = textHtml;
+        } else if (state === "ok") {
+          spinner.classList.add("hidden");
+          icon.classList.remove("hidden");
+          icon.classList.add("bg-green-500");
+          statusText.classList.add("text-emerald-700");
+          cardBox.classList.add("bg-emerald-50/60", "border-emerald-200");
+          statusText.innerHTML = textHtml;
+        } else {
+          spinner.classList.add("hidden");
+          icon.classList.remove("hidden");
+          icon.classList.add("bg-red-500");
+          statusText.classList.add("text-red-700");
+          cardBox.classList.add("bg-red-50/60", "border-red-200");
+          statusText.innerHTML = textHtml;
+        }
+      }
+
       function retryLocation() {
-        document.getElementById("gps-spinner").classList.remove("hidden");
-        document.getElementById("gps-icon").classList.add("hidden");
-
-        let statusText = document.getElementById("gps-status");
-        statusText.innerText = "Mencari ulang sinyal GPS...";
-        statusText.classList.replace("text-red-600", "text-gray-500");
-
+        setGpsBox("loading", "Mencari ulang sinyal GPS...");
         getLocation();
       }
 
       function updateClock() {
         const now = new Date();
-        document.getElementById("live-time").innerText = now.toLocaleString(
-          "id-ID",
-          {
-            weekday: "long",
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-            second: "2-digit",
-          },
-        );
+        const fullClock = now.toLocaleString("id-ID", {
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        });
+        const shortClock = now.toLocaleTimeString("id-ID", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        });
+
+        document.getElementById("live-time").innerText = fullClock;
+        document.getElementById("login-clock").innerText = shortClock + " WIB";
+        document.getElementById("header-clock").innerText = shortClock + " WIB";
       }
 
       function handleLogin(event) {
@@ -1275,6 +2097,9 @@
           currentSessionUser.nis;
         document.getElementById("student-class").innerText =
           currentSessionUser.class;
+        document.getElementById("student-avatar").innerText = getInitials(
+          currentSessionUser.name,
+        );
 
         const radioMasuk = document.querySelector('input[value="Masuk"]');
         const radioPulang = document.querySelector('input[value="Pulang"]');
@@ -1283,6 +2108,7 @@
 
         checkAttendanceRules();
         renderAttendanceHistory();
+        toggleAttachment();
         getLocation();
       }
 
@@ -1306,22 +2132,11 @@
           calculateDistance(SCHOOL_LAT, SCHOOL_LON, userLat, userLon),
         );
 
-        const statusText = document.getElementById("gps-status");
-        const icon = document.getElementById("gps-icon");
-        const spinner = document.getElementById("gps-spinner");
-
-        spinner.classList.add("hidden");
-        icon.classList.remove("hidden");
-
         if (userDistance <= MAX_DISTANCE) {
-          icon.classList.replace("bg-red-500", "bg-green-500");
-          statusText.innerHTML = `Sesuai Area (Jarak: <b>${userDistance}m</b>)`;
-          statusText.classList.replace("text-gray-500", "text-green-600");
+          setGpsBox("ok", `Sesuai Area (Jarak: <b>${userDistance}m</b>)`);
           validateForm();
         } else {
-          icon.classList.replace("bg-green-500", "bg-red-500");
-          statusText.innerHTML = `Di Luar Area (Jarak: <b>${userDistance}m</b>)`;
-          statusText.classList.replace("text-gray-500", "text-red-600");
+          setGpsBox("error", `Di Luar Area (Jarak: <b>${userDistance}m</b>)`);
           lockSubmitButton("Jarak Anda terlalu jauh dari sekolah.");
         }
       }
@@ -1336,15 +2151,7 @@
       }
 
       function setGpsError(msg) {
-        document.getElementById("gps-spinner").classList.add("hidden");
-        let icon = document.getElementById("gps-icon");
-        icon.classList.remove("hidden");
-        icon.classList.replace("bg-green-500", "bg-red-500");
-
-        let statusText = document.getElementById("gps-status");
-        statusText.innerText = msg;
-        statusText.classList.replace("text-gray-500", "text-red-600");
-
+        setGpsBox("error", msg);
         lockSubmitButton("Izin lokasi diperlukan.");
       }
 
@@ -1360,6 +2167,43 @@
           Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
         const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         return R * c;
+      }
+
+      function updateTodaySummary(myHistory, todayStr, now) {
+        const masukBadge = document.getElementById("today-masuk-badge");
+        const pulangBadge = document.getElementById("today-pulang-badge");
+
+        document.getElementById("today-date-badge").innerText = todayStr;
+
+        const masukToday = myHistory.find(
+          (r) => r.dateStr === todayStr && r.tipe === "Masuk",
+        );
+        const pulangToday = myHistory.find(
+          (r) => r.dateStr === todayStr && r.tipe === "Pulang",
+        );
+
+        masukBadge.className =
+          "px-2.5 py-1 rounded-lg text-[11px] font-semibold";
+        if (masukToday) {
+          masukBadge.classList.add("bg-emerald-100", "text-emerald-800");
+          masukBadge.innerText = `Tercatat (${masukToday.status})`;
+        } else {
+          masukBadge.classList.add("bg-stone-200/70", "text-gray-600");
+          masukBadge.innerText = "Belum Absen";
+        }
+
+        pulangBadge.className =
+          "px-2.5 py-1 rounded-lg text-[11px] font-semibold";
+        if (pulangToday) {
+          pulangBadge.classList.add("bg-emerald-100", "text-emerald-800");
+          pulangBadge.innerText = `Tercatat (${pulangToday.status})`;
+        } else if (now.getHours() < 15) {
+          pulangBadge.classList.add("bg-amber-100", "text-amber-800");
+          pulangBadge.innerText = "Terkunci (< 15:00)";
+        } else {
+          pulangBadge.classList.add("bg-blue-100", "text-blue-800");
+          pulangBadge.innerText = "Tersedia";
+        }
       }
 
       function checkAttendanceRules() {
@@ -1389,21 +2233,15 @@
           document.getElementById("warning-pulang").classList.add("hidden");
         }
 
+        updateTodaySummary(myHistory, todayStr, now);
         validateForm(myHistory, todayStr, now);
       }
 
       function lockSubmitButton(pesan) {
-        const btnSubmit = document.getElementById("submit-btn");
-        btnSubmit.disabled = true;
-        btnSubmit.classList.replace("bg-green-600", "bg-gray-400");
-        btnSubmit.innerText = pesan;
+        setSubmitButton(false, pesan);
       }
 
       function validateForm(myHistoryParam, todayStrParam, nowParam) {
-        if (userDistance === null || userDistance > MAX_DISTANCE) {
-          return;
-        }
-
         const history =
           myHistoryParam ||
           JSON.parse(localStorage.getItem("attendance_records")) ||
@@ -1414,6 +2252,12 @@
 
         const now = nowParam || new Date();
         const todayStr = todayStrParam || now.toLocaleDateString("id-ID");
+        updateTodaySummary(myHistory, todayStr, now);
+
+        if (userDistance === null || userDistance > MAX_DISTANCE) {
+          syncOptionStyles();
+          return;
+        }
 
         const hasMasukToday = myHistory.some(
           (r) => r.dateStr === todayStr && r.tipe === "Masuk",
@@ -1424,40 +2268,21 @@
 
         const radioMasuk = document.querySelector('input[value="Masuk"]');
         const radioPulang = document.querySelector('input[value="Pulang"]');
-        const btnSubmit = document.getElementById("submit-btn");
         const msg = document.getElementById("absen-msg");
         const currentHour = now.getHours();
 
         msg.classList.add("hidden");
         msg.innerText = "";
-        btnSubmit.disabled = false;
-        btnSubmit.classList.replace("bg-gray-400", "bg-green-600");
-        btnSubmit.innerText = "Kirim Absensi";
+        setSubmitButton(true, "Kirim Absensi");
 
         if (hasMasukToday) {
           radioMasuk.disabled = true;
-          document
-            .getElementById("label-masuk")
-            .classList.add("opacity-50", "bg-gray-100");
           if (radioMasuk.checked) radioPulang.checked = true;
+        } else {
+          radioMasuk.disabled = false;
         }
 
-        if (hasPulangToday) {
-          radioPulang.disabled = true;
-          document
-            .getElementById("label-pulang")
-            .classList.add("opacity-50", "bg-gray-100");
-        } else if (currentHour < 15) {
-          radioPulang.disabled = true;
-          document
-            .getElementById("label-pulang")
-            .classList.add("opacity-50", "bg-gray-100");
-        } else {
-          radioPulang.disabled = false;
-          document
-            .getElementById("label-pulang")
-            .classList.remove("opacity-50", "bg-gray-100");
-        }
+        radioPulang.disabled = hasPulangToday || currentHour < 15;
 
         if (radioMasuk.checked && hasMasukToday) {
           lockSubmitButton("Sudah absen masuk hari ini.");
@@ -1478,6 +2303,8 @@
             msg.classList.remove("hidden");
           }
         }
+
+        syncOptionStyles();
       }
 
       function toggleAttachment() {
@@ -1496,6 +2323,8 @@
           uploadLabel.innerText =
             "Upload Foto Bukti Kehadiran (Selfie / Lokasi)";
         }
+
+        syncOptionStyles();
       }
 
       function setSubmitStatus(message, type) {
@@ -1503,9 +2332,9 @@
         box.innerText = message;
         box.classList.remove(
           "hidden",
-          "bg-green-50",
-          "text-green-700",
-          "border-green-200",
+          "bg-emerald-50",
+          "text-emerald-800",
+          "border-emerald-200",
           "bg-red-50",
           "text-red-700",
           "border-red-200",
@@ -1515,7 +2344,11 @@
         );
 
         if (type === "success") {
-          box.classList.add("bg-green-50", "text-green-700", "border-green-200");
+          box.classList.add(
+            "bg-emerald-50",
+            "text-emerald-800",
+            "border-emerald-200",
+          );
         } else if (type === "error") {
           box.classList.add("bg-red-50", "text-red-700", "border-red-200");
         } else {
@@ -1574,84 +2407,109 @@
         return (bytes / (1024 * 1024)).toFixed(2) + " MB";
       }
 
+      function handleSelectedFile(file) {
+        hideSubmitStatus();
+        resetAttachment(false);
+
+        if (!file) return;
+
+        if (file.size > MAX_FILE_SIZE) {
+          alert("Ukuran file terlalu besar! Maksimal 3MB.");
+          resetAttachment(true);
+          return;
+        }
+
+        const detectedMime =
+          file.type || inferMimeTypeFromName(file.name) || "";
+        const isImage = detectedMime.indexOf("image/") === 0;
+        const isPdf = detectedMime === "application/pdf";
+
+        if (!isImage && !isPdf) {
+          alert(
+            "Format file tidak didukung. Gunakan foto JPG/PNG/WebP atau PDF.",
+          );
+          resetAttachment(true);
+          return;
+        }
+
+        const readId = uploadReadId;
+        isReadingFile = true;
+
+        const reader = new FileReader();
+        reader.onload = function (event) {
+          if (readId !== uploadReadId) return;
+
+          const result = String(event.target.result || "");
+          const markerIndex = result.indexOf("base64,");
+          if (markerIndex === -1) {
+            resetAttachment(true);
+            alert("Gagal membaca file bukti. Silakan pilih ulang file.");
+            return;
+          }
+
+          fileBase64 = result.slice(markerIndex + 7);
+          fileMimeType = detectedMime;
+          fileName = file.name;
+
+          const previewContainer = document.getElementById("preview-container");
+          const photoPreview = document.getElementById("photo-preview");
+          const filePreviewInfo = document.getElementById("file-preview-info");
+
+          if (isImage) {
+            photoPreview.src = result;
+            photoPreview.classList.remove("hidden");
+          } else {
+            photoPreview.src = "";
+            photoPreview.classList.add("hidden");
+          }
+
+          filePreviewInfo.innerText = isImage
+            ? `${file.name} (${formatFileSize(file.size)})`
+            : `File PDF terpilih: ${file.name} (${formatFileSize(file.size)})`;
+          filePreviewInfo.classList.remove("hidden");
+          previewContainer.classList.remove("hidden");
+          isReadingFile = false;
+        };
+
+        reader.onerror = function () {
+          if (readId !== uploadReadId) return;
+          resetAttachment(true);
+          alert("Gagal membaca file bukti. Silakan coba lagi.");
+        };
+
+        reader.readAsDataURL(file);
+      }
+
       document
         .getElementById("file-upload")
         .addEventListener("change", function (e) {
-          const file = e.target.files[0];
-          hideSubmitStatus();
-          resetAttachment(false);
-
-          if (!file) return;
-
-          if (file.size > MAX_FILE_SIZE) {
-            alert("Ukuran file terlalu besar! Maksimal 3MB.");
-            resetAttachment(true);
-            return;
-          }
-
-          const detectedMime =
-            file.type || inferMimeTypeFromName(file.name) || "";
-          const isImage = detectedMime.indexOf("image/") === 0;
-          const isPdf = detectedMime === "application/pdf";
-
-          if (!isImage && !isPdf) {
-            alert(
-              "Format file tidak didukung. Gunakan foto JPG/PNG/WebP atau PDF.",
-            );
-            resetAttachment(true);
-            return;
-          }
-
-          const readId = uploadReadId;
-          isReadingFile = true;
-
-          const reader = new FileReader();
-          reader.onload = function (event) {
-            if (readId !== uploadReadId) return; // sudah ada pilihan file yang lebih baru
-
-            const result = String(event.target.result || "");
-            const markerIndex = result.indexOf("base64,");
-            if (markerIndex === -1) {
-              resetAttachment(true);
-              alert("Gagal membaca file bukti. Silakan pilih ulang file.");
-              return;
-            }
-
-            fileBase64 = result.slice(markerIndex + 7);
-            fileMimeType = detectedMime;
-            fileName = file.name;
-
-            const previewContainer = document.getElementById(
-              "preview-container",
-            );
-            const photoPreview = document.getElementById("photo-preview");
-            const filePreviewInfo =
-              document.getElementById("file-preview-info");
-
-            if (isImage) {
-              photoPreview.src = result;
-              photoPreview.classList.remove("hidden");
-            } else {
-              photoPreview.src = "";
-              photoPreview.classList.add("hidden");
-            }
-
-            filePreviewInfo.innerText = isImage
-              ? `${file.name} (${formatFileSize(file.size)})`
-              : `File PDF terpilih: ${file.name} (${formatFileSize(file.size)})`;
-            filePreviewInfo.classList.remove("hidden");
-            previewContainer.classList.remove("hidden");
-            isReadingFile = false;
-          };
-
-          reader.onerror = function () {
-            if (readId !== uploadReadId) return;
-            resetAttachment(true);
-            alert("Gagal membaca file bukti. Silakan coba lagi.");
-          };
-
-          reader.readAsDataURL(file);
+          handleSelectedFile(e.target.files[0]);
         });
+
+      const dropzoneBox = document.getElementById("dropzone-box");
+      ["dragenter", "dragover"].forEach((evt) => {
+        dropzoneBox.addEventListener(evt, function (e) {
+          e.preventDefault();
+          dropzoneBox.classList.add("border-blue-500", "bg-blue-50/50");
+        });
+      });
+      ["dragleave", "drop"].forEach((evt) => {
+        dropzoneBox.addEventListener(evt, function (e) {
+          e.preventDefault();
+          dropzoneBox.classList.remove("border-blue-500", "bg-blue-50/50");
+        });
+      });
+      dropzoneBox.addEventListener("drop", function (e) {
+        const files = e.dataTransfer ? e.dataTransfer.files : null;
+        const droppedFile = files && files[0];
+        if (!droppedFile) return;
+        try {
+          const dt = new DataTransfer();
+          dt.items.add(droppedFile);
+          document.getElementById("file-upload").files = dt.files;
+        } catch (err) {}
+        handleSelectedFile(droppedFile);
+      });
 
       function calculateLateMinutes() {
         const now = new Date();
@@ -1712,9 +2570,7 @@
             lateMins > 0 ? `Terlambat ${lateMins} menit` : "Tepat Waktu";
         }
 
-        submitBtn.innerText = "Mengirim Foto & Data...";
-        submitBtn.disabled = true;
-        submitBtn.classList.replace("bg-green-600", "bg-gray-400");
+        setSubmitButton(false, "Mengirim Foto & Data...");
         hideSubmitStatus();
 
         const now = new Date();
@@ -1740,9 +2596,6 @@
         };
 
         try {
-          // JANGAN pakai mode: "no-cors". Dengan mode cors + Content-Type text/plain,
-          // browser mengirim "simple request" (tanpa preflight OPTIONS yang tidak
-          // didukung Apps Script), tetapi status & body respons tetap bisa dibaca.
           const response = await fetch(WEB_APP_URL, {
             method: "POST",
             mode: "cors",
@@ -1781,7 +2634,6 @@
             );
           }
 
-          // Riwayat lokal hanya disimpan setelah server benar-benar sukses.
           let totalHistory =
             JSON.parse(localStorage.getItem("attendance_records")) || [];
           totalHistory.unshift({
@@ -1819,8 +2671,7 @@
         } catch (error) {
           console.error("Gagal mengirim absensi:", error);
 
-          let message =
-            error && error.message ? error.message : String(error);
+          let message = error && error.message ? error.message : String(error);
           if (error instanceof TypeError) {
             message =
               "Tidak dapat terhubung ke Web App / request diblokir CORS. " +
@@ -1831,11 +2682,7 @@
           setSubmitStatus("GAGAL menyimpan absensi: " + message, "error");
           alert("Gagal mengirim absensi:\n" + message);
 
-          // Kembalikan tombol ke kondisi yang sesuai aturan absensi.
-          submitBtn.classList.remove("bg-gray-400");
-          submitBtn.classList.add("bg-green-600");
-          submitBtn.disabled = false;
-          submitBtn.innerText = "Kirim Absensi";
+          setSubmitButton(true, "Kirim Absensi");
           validateForm();
         }
       }
@@ -1849,25 +2696,44 @@
           (record) => record.nis === currentSessionUser.nis,
         );
 
+        const hadirCount = studentHistory.filter(
+          (r) => r.status === "Hadir",
+        ).length;
+        const izinSakitCount = studentHistory.filter(
+          (r) => r.status === "Izin" || r.status === "Sakit",
+        ).length;
+
+        document.getElementById("stat-total").innerText = studentHistory.length;
+        document.getElementById("stat-hadir").innerText = hadirCount;
+        document.getElementById("stat-izin-sakit").innerText = izinSakitCount;
+        document.getElementById("history-count").innerText =
+          studentHistory.length;
+
         if (studentHistory.length === 0) {
-          tableBody.innerHTML = `<tr><td colspan="4" class="px-4 py-3 text-center text-gray-400 italic">Belum ada riwayat.</td></tr>`;
+          tableBody.innerHTML = `<tr><td colspan="4" class="px-4 py-8 text-center text-gray-400 text-xs italic">Belum ada riwayat absensi di perangkat ini.</td></tr>`;
           return;
         }
 
         studentHistory.forEach((record) => {
-          let badge = "bg-green-100 text-green-800";
-          if (record.status === "Izin") badge = "bg-yellow-100 text-yellow-800";
+          let badge = "bg-emerald-100 text-emerald-800";
+          if (record.status === "Izin") badge = "bg-amber-100 text-amber-800";
           if (record.status === "Sakit") badge = "bg-red-100 text-red-800";
 
+          let tipeBadge =
+            record.tipe === "Masuk"
+              ? "bg-blue-50 text-blue-700 border-blue-200/70"
+              : "bg-stone-100 text-gray-700 border-stone-200";
+
           let info = record.infoTambahan || "-";
-          if (info.includes("Terlambat"))
+          if (info.includes("Terlambat")) {
             info = `<span class="text-red-600 font-semibold">${info}</span>`;
+          }
 
           tableBody.innerHTML += `
-            <tr class="hover:bg-gray-50 border-b border-gray-50">
-              <td class="px-4 py-3 whitespace-nowrap">${record.date}</td>
-              <td class="px-4 py-3 font-bold">${record.tipe}</td>
-              <td class="px-4 py-3"><span class="px-2 py-1 rounded text-xs font-semibold ${badge}">${record.status}</span></td>
+            <tr class="hover:bg-stone-50/80 transition-colors">
+              <td class="px-4 py-3 whitespace-nowrap font-mono text-[11px] text-gray-600">${record.date}</td>
+              <td class="px-3 py-3"><span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${tipeBadge}">${record.tipe}</span></td>
+              <td class="px-3 py-3"><span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${badge}">${record.status}</span></td>
               <td class="px-4 py-3 text-xs text-gray-500 max-w-[140px] truncate" title="${record.infoTambahan}">${info}</td>
             </tr>
           `;
