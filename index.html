@@ -1,0 +1,1682 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sistem Absensi Digital - SMKN 5 Kota Bekasi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-gray-100 font-sans antialiased">
+    <!-- Halaman Login -->
+    <div
+      id="login-page"
+      class="min-h-screen flex items-center justify-center px-4"
+    >
+      <div
+        class="max-w-md w-full bg-white rounded-xl shadow-lg p-8 border border-gray-200"
+      >
+        <div class="text-center mb-8">
+          <div
+            class="mx-auto w-fit bg-blue-900 rounded-lg flex items-center justify-center text-white text-base font-bold mb-3 shadow-md px-4 py-2 text-center"
+          >
+            RPL
+          </div>
+          <h2 class="text-2xl font-bold text-gray-800">SMKN 5 KOTA BEKASI</h2>
+          <p class="text-sm text-gray-500 mt-1">
+            Sistem Absensi Terpadu Berbasis GPS & Foto
+          </p>
+        </div>
+
+        <div
+          id="login-error"
+          class="hidden mb-4 p-3 bg-red-100 text-red-700 text-sm rounded-lg border border-red-200 text-center"
+        >
+          NIS tidak terdaftar atau password salah!
+        </div>
+        <form id="login-form" onsubmit="handleLogin(event)">
+          <div class="mb-4">
+            <label class="block text-sm font-semibold text-gray-700 mb-2"
+              >Username (NIS)</label
+            >
+            <input
+              type="text"
+              id="username"
+              class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition"
+              required
+            />
+          </div>
+          <div class="mb-6">
+            <label class="block text-sm font-semibold text-gray-700 mb-2"
+              >Password (NIS)</label
+            >
+            <input
+              type="password"
+              id="password"
+              class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition"
+              required
+            />
+          </div>
+          <button
+            type="submit"
+            class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition shadow-md"
+          >
+            Masuk ke Sistem
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Halaman Dashboard -->
+    <div id="dashboard-page" class="hidden min-h-screen bg-gray-100">
+      <header
+        class="bg-blue-700 text-white shadow-md px-6 py-4 flex justify-between items-center"
+      >
+        <h1 class="text-lg font-bold tracking-wide">E-ABSENSI SMKN 5</h1>
+        <button
+          onclick="handleLogout()"
+          class="bg-red-500 hover:bg-red-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition"
+        >
+          Keluar
+        </button>
+      </header>
+
+      <main
+        class="max-w-4xl w-full mx-auto p-4 md:p-6 flex flex-col justify-start gap-4 mb-10"
+      >
+        <!-- Notifikasi Lupa Absen Pulang -->
+        <div
+          id="warning-pulang"
+          class="hidden bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded shadow"
+        >
+          <p class="font-bold">Peringatan!</p>
+          <p class="text-sm">
+            Anda tercatat tidak melakukan Absen Pulang pada hari sebelumnya.
+          </p>
+        </div>
+
+        <!-- Profil & Status GPS -->
+        <div
+          class="bg-white rounded-xl shadow p-4 md:p-6 border border-gray-200 flex flex-col md:flex-row md:justify-between md:items-center gap-3"
+        >
+          <div>
+            <h2 id="student-name" class="text-xl font-bold text-gray-800">-</h2>
+            <p class="text-gray-500 text-sm mt-1">
+              NIS: <span id="student-nis">-</span> |
+              <span id="student-class" class="font-semibold">-</span>
+            </p>
+          </div>
+
+          <!-- Indikator GPS -->
+          <div
+            class="bg-gray-50 px-4 py-3 rounded-lg border border-gray-200 text-sm flex items-center gap-3"
+          >
+            <div
+              id="gps-spinner"
+              class="animate-spin h-5 w-5 border-2 border-blue-600 border-t-transparent rounded-full"
+            ></div>
+            <div
+              id="gps-icon"
+              class="hidden h-3 w-3 rounded-full bg-green-500"
+            ></div>
+            <div class="flex-1">
+              <p class="font-bold text-gray-700">Status Lokasi</p>
+              <p id="gps-status" class="text-gray-500 text-xs">
+                Mencari sinyal GPS...
+              </p>
+            </div>
+            <button
+              type="button"
+              onclick="retryLocation()"
+              class="text-xs bg-blue-100 hover:bg-blue-200 text-blue-700 px-2 py-1 rounded"
+            >
+              Coba Lagi
+            </button>
+          </div>
+        </div>
+
+        <!-- Form Absensi -->
+        <div
+          class="bg-white rounded-xl shadow border border-gray-200 overflow-hidden"
+        >
+          <div
+            class="p-5 bg-gray-50 border-b border-gray-200 flex justify-between items-center"
+          >
+            <h3 class="font-bold text-gray-800">Isi Kehadiran Hari Ini</h3>
+            <p class="text-xs text-gray-500 font-bold" id="live-time">-</p>
+          </div>
+          <div class="p-6">
+            <form
+              id="attendance-form"
+              onsubmit="submitAttendance(event)"
+              class="space-y-5"
+            >
+              <!-- TIPE ABSENSI -->
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2"
+                  >Tipe Absensi</label
+                >
+                <div class="grid grid-cols-2 gap-3">
+                  <label
+                    id="label-masuk"
+                    class="border border-gray-200 rounded-lg p-3 flex items-center justify-center gap-2 cursor-pointer transition"
+                  >
+                    <input
+                      type="radio"
+                      name="tipe_absen"
+                      value="Masuk"
+                      checked
+                      class="text-blue-600 focus:ring-blue-500"
+                      onchange="validateForm()"
+                    />
+                    <span class="text-sm font-medium text-gray-700"
+                      >Masuk (06.30)</span
+                    >
+                  </label>
+                  <label
+                    id="label-pulang"
+                    class="border border-gray-200 rounded-lg p-3 flex items-center justify-center gap-2 cursor-pointer transition"
+                  >
+                    <input
+                      type="radio"
+                      name="tipe_absen"
+                      value="Pulang"
+                      class="text-purple-600 focus:ring-purple-500"
+                      onchange="validateForm()"
+                    />
+                    <span class="text-sm font-medium text-gray-700"
+                      >Pulang (15.00)</span
+                    >
+                  </label>
+                </div>
+                <p id="absen-msg" class="text-xs mt-2 text-red-600 hidden"></p>
+              </div>
+
+              <!-- Status Kehadiran -->
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2"
+                  >Keterangan</label
+                >
+                <div class="grid grid-cols-3 gap-3">
+                  <label
+                    class="border border-gray-200 rounded-lg p-3 flex items-center justify-center gap-2 cursor-pointer hover:bg-green-50 transition"
+                  >
+                    <input
+                      type="radio"
+                      name="status"
+                      value="Hadir"
+                      checked
+                      class="text-green-600 focus:ring-green-500"
+                      onchange="toggleAttachment()"
+                    />
+                    <span class="text-sm font-medium text-gray-700">Hadir</span>
+                  </label>
+                  <label
+                    class="border border-gray-200 rounded-lg p-3 flex items-center justify-center gap-2 cursor-pointer hover:bg-yellow-50 transition"
+                  >
+                    <input
+                      type="radio"
+                      name="status"
+                      value="Izin"
+                      class="text-yellow-600 focus:ring-yellow-500"
+                      onchange="toggleAttachment()"
+                    />
+                    <span class="text-sm font-medium text-gray-700">Izin</span>
+                  </label>
+                  <label
+                    class="border border-gray-200 rounded-lg p-3 flex items-center justify-center gap-2 cursor-pointer hover:bg-red-50 transition"
+                  >
+                    <input
+                      type="radio"
+                      name="status"
+                      value="Sakit"
+                      class="text-red-600 focus:ring-red-500"
+                      onchange="toggleAttachment()"
+                    />
+                    <span class="text-sm font-medium text-gray-700">Sakit</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Alasan Izin/Sakit (Hanya muncul saat Izin / Sakit) -->
+              <div
+                id="reason-section"
+                class="hidden bg-gray-50 p-4 rounded-lg border border-gray-200"
+              >
+                <label class="block text-sm font-semibold text-gray-700 mb-2"
+                  >Alasan Izin/Sakit</label
+                >
+                <textarea
+                  id="keterangan-text"
+                  rows="2"
+                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Tuliskan alasan lengkap..."
+                ></textarea>
+              </div>
+
+              <!-- Upload Foto Bukti (Selalu tampil untuk Hadir, Izin, maupun Sakit) -->
+              <div
+                class="bg-gray-50 p-4 rounded-lg border border-gray-200 space-y-3"
+              >
+                <div>
+                  <label
+                    id="upload-label"
+                    class="block text-sm font-semibold text-gray-700 mb-2"
+                    >Upload Foto Bukti Kehadiran (Selfie / Lokasi)</label
+                  >
+                  <input
+                    type="file"
+                    id="file-upload"
+                    accept="image/*,.pdf"
+                    required
+                    class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                  />
+                  <p class="text-xs text-gray-400 mt-1">
+                    Wajib dilampirkan. Maksimal ukuran file 3MB (JPG, PNG, atau
+                    PDF).
+                  </p>
+                </div>
+
+                <!-- Preview Foto -->
+                <div id="preview-container" class="hidden">
+                  <p class="text-xs font-semibold text-gray-600 mb-1">
+                    Pratinjau Foto:
+                  </p>
+                  <img
+                    id="photo-preview"
+                    src=""
+                    alt="Pratinjau Bukti"
+                    class="max-h-48 rounded-lg border border-gray-300 object-cover shadow-sm"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                id="submit-btn"
+                disabled
+                class="w-full bg-gray-400 text-white font-medium py-3 rounded-lg transition shadow-md"
+              >
+                Mencari Lokasi Anda...
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Riwayat -->
+        <div
+          class="bg-white rounded-xl shadow border border-gray-200 overflow-hidden"
+        >
+          <div class="p-5 bg-gray-50 border-b border-gray-200">
+            <h3 class="font-bold text-gray-800">
+              Riwayat Anda (Perangkat Ini)
+            </h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr
+                  class="bg-gray-100 text-gray-600 uppercase tracking-wider font-semibold border-b"
+                >
+                  <th class="px-4 py-3">Waktu</th>
+                  <th class="px-4 py-3">Tipe</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3">Info / Jarak</th>
+                </tr>
+              </thead>
+              <tbody
+                id="attendance-history-table"
+                class="text-gray-700 divide-y divide-gray-100"
+              ></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      // TEMPEL URL WEB APP MILIKMU (BERAKHIRAN /exec) DI BARIS BAWAH INI
+      const WEB_APP_URL =
+        "https://script.google.com/macros/s/AKfycbxUVV96by8OWAF8gHyGZ7SIsJdblld9g05GiMCsQoYZoRk0jA6b_2Ot1yWK-RGXkUdXkw/exec";
+
+      // KOORDINAT SMKN 5 KOTA BEKASI
+      const SCHOOL_LAT = -6.203068;
+      const SCHOOL_LON = 107.01946;
+      const MAX_DISTANCE = 500000; // Maksimal radius 300 meter
+
+      const studentsDatabase = [
+        { nis: "242510001", name: "AHMAD RIFKY DEWANTO", class: "XII RPL 1" },
+        { nis: "242510002", name: "AIRA ALVISA DHEA", class: "XII RPL 1" },
+        { nis: "242510003", name: "ALYA AZZAHRA", class: "XII RPL 1" },
+        { nis: "242510004", name: "AMELIA SITANGGANG", class: "XII RPL 1" },
+        { nis: "242510005", name: "ANUROFIK AHMAD QUSOYI", class: "XII RPL 1" },
+        {
+          nis: "242510006",
+          name: "ARIF KURNIAWAN HERMANDIS",
+          class: "XII RPL 1",
+        },
+        {
+          nis: "242510007",
+          name: "ARKAN FADHIL ARDIANSYAH",
+          class: "XII RPL 1",
+        },
+        { nis: "242510008", name: "ASILLA EKA SAPUTRI", class: "XII RPL 1" },
+        {
+          nis: "242510009",
+          name: "ASTRID CYNTHIA MAUREEN",
+          class: "XII RPL 1",
+        },
+        { nis: "242510010", name: "AUGISTHA NAYKA KUSUMA", class: "XII RPL 1" },
+        {
+          nis: "242510011",
+          name: "AZZAM LUTHFI ADHIANSYAH",
+          class: "XII RPL 1",
+        },
+        { nis: "242510012", name: "BENANDA SURYA PRATAMA", class: "XII RPL 1" },
+        { nis: "242510013", name: "DAFFA ADI SETIAWAN", class: "XII RPL 1" },
+        { nis: "242510014", name: "DANISH ISAM ZULFIKAR", class: "XII RPL 1" },
+        {
+          nis: "242510015",
+          name: "DEREN AFRISAL MUNGARAN",
+          class: "XII RPL 1",
+        },
+        { nis: "242510016", name: "DZAKI JUMAYYIL", class: "XII RPL 1" },
+        { nis: "242510017", name: "FAJRIL HUDA", class: "XII RPL 1" },
+        { nis: "242510018", name: "FIRMAN MAULANA", class: "XII RPL 1" },
+        { nis: "242510019", name: "IQBAAL RAMADHAN", class: "XII RPL 1" },
+        { nis: "242510020", name: "KALISTA FAUZIYYAH", class: "XII RPL 1" },
+        {
+          nis: "242510021",
+          name: "KALISYA ANINDYA PUTRI NUGROHO",
+          class: "XII RPL 1",
+        },
+        {
+          nis: "242510022",
+          name: "KINANDITYA NASYWA CAMILA",
+          class: "XII RPL 1",
+        },
+        {
+          nis: "242510023",
+          name: "MAISIE PUTRI KHOIRIYAH",
+          class: "XII RPL 1",
+        },
+        { nis: "242510024", name: "MAISYA HANUUN", class: "XII RPL 1" },
+        {
+          nis: "242510025",
+          name: "MUHAMMAD FAIZ RAMADHAN",
+          class: "XII RPL 1",
+        },
+        {
+          nis: "242510026",
+          name: "MUHAMMAD FARSYHA ZETRO PURNAMA",
+          class: "XII RPL 1",
+        },
+        {
+          nis: "242510027",
+          name: "MUHAMMAD HAFID PUTRA WAHYUDIN",
+          class: "XII RPL 1",
+        },
+        { nis: "242510028", name: "NAUFAL ABDUL QODIR", class: "XII RPL 1" },
+        {
+          nis: "242510029",
+          name: "PRATAMA FAUZAN ABDULLAH",
+          class: "XII RPL 1",
+        },
+        { nis: "242510030", name: "RACHMAT WIJAYA", class: "XII RPL 1" },
+        {
+          nis: "242510031",
+          name: "RAFEYFA CHUZAYMA PUTRI ASMARA PANJAITAN",
+          class: "XII RPL 1",
+        },
+        { nis: "242510032", name: "RAKA MAYYANO ELZA", class: "XII RPL 1" },
+        { nis: "242510033", name: "REZA ARIEL SAPUTRA", class: "XII RPL 1" },
+        { nis: "242510034", name: "SATRIO YUHONO PUTRO", class: "XII RPL 1" },
+        { nis: "242510035", name: "TIANA ALYA FADILAH", class: "XII RPL 1" },
+        { nis: "242510036", name: "WINNIE ANANDA DAVINA", class: "XII RPL 1" },
+
+        { nis: "242510037", name: "AKBAR ABDUL AZIZ", class: "XII RPL 2" },
+        { nis: "242510038", name: "ALIILAH DIPA SIRLY", class: "XII RPL 2" },
+        {
+          nis: "242510039",
+          name: "ALLYA SYAFFA PUTRI ADITYA",
+          class: "XII RPL 2",
+        },
+        { nis: "242510040", name: "AMIRA TANISYA PUTRI", class: "XII RPL 2" },
+        {
+          nis: "242510041",
+          name: "ANGGRAENI CAHYA NINGRUM",
+          class: "XII RPL 2",
+        },
+        {
+          nis: "242510042",
+          name: "AURELLIA RAMADHANI WIJAYA",
+          class: "XII RPL 2",
+        },
+        { nis: "242510043", name: "BINTANG NOAH PUTRA", class: "XII RPL 2" },
+        { nis: "242510044", name: "CAHAYA ANGGRAINI", class: "XII RPL 2" },
+        {
+          nis: "242510045",
+          name: "CHANDRA SUGIH RENO PANGGALIH",
+          class: "XII RPL 2",
+        },
+        { nis: "242510046", name: "EKA RAMDANI", class: "XII RPL 2" },
+        {
+          nis: "242510047",
+          name: "FIDELYA RAISSA AMIGUSMAN",
+          class: "XII RPL 2",
+        },
+        { nis: "242510048", name: "HUTAMA PUTRA ABDY", class: "XII RPL 2" },
+        { nis: "242510049", name: "KAHILA BALQIS AL THAF", class: "XII RPL 2" },
+        { nis: "242510050", name: "KAYLA ZAHFIHRA", class: "XII RPL 2" },
+        { nis: "242510051", name: "KHAFI HAFFAR ISLAMAY", class: "XII RPL 2" },
+        {
+          nis: "242510052",
+          name: "KIRANIA DEWI SALSABILA",
+          class: "XII RPL 2",
+        },
+        { nis: "242510053", name: "MAHIB WICAKSONO", class: "XII RPL 2" },
+        {
+          nis: "242510054",
+          name: "MUHAMMAD FADHILLAH RAMADHAN",
+          class: "XII RPL 2",
+        },
+        {
+          nis: "242510055",
+          name: "MUHAMMAD FAQIH ABDULLOH FIRMANSYAH",
+          class: "XII RPL 2",
+        },
+        {
+          nis: "242510056",
+          name: "MUHAMMAD FICO VALENCIA ALFITRA",
+          class: "XII RPL 2",
+        },
+        { nis: "242510057", name: "NADIA FARAH IBTISAMAH", class: "XII RPL 2" },
+        {
+          nis: "242510058",
+          name: "NAFISAH RAJWA IRMANSYAH",
+          class: "XII RPL 2",
+        },
+        { nis: "242510059", name: "NAUFAL FADHILAH", class: "XII RPL 2" },
+        { nis: "242510060", name: "NOVAL NANDA PRATAMA", class: "XII RPL 2" },
+        { nis: "242510061", name: "OKTA FANIA NINGSIH", class: "XII RPL 2" },
+        { nis: "242510062", name: "RAIHAN NABIL", class: "XII RPL 2" },
+        {
+          nis: "242510063",
+          name: "RAYFANZA MAULIDANI DAVIPUTRA",
+          class: "XII RPL 2",
+        },
+        { nis: "242510064", name: "RAYHAN SYAHPUTRA", class: "XII RPL 2" },
+        { nis: "242510065", name: "RAYHANDI RAMADHAN", class: "XII RPL 2" },
+        { nis: "242510066", name: "RIFKI ADRIYANSYAH", class: "XII RPL 2" },
+        { nis: "242510067", name: "SALVA AZAHRA", class: "XII RPL 2" },
+        { nis: "242510068", name: "SEPTIA RAMADHANI", class: "XII RPL 2" },
+        { nis: "242510069", name: "SOFIYYURAHMAN", class: "XII RPL 2" },
+        {
+          nis: "242510070",
+          name: "VIRZA SHAQILA PUTRI AZAHRA",
+          class: "XII RPL 2",
+        },
+        { nis: "242510071", name: "YAHYA LABIBU SALIM", class: "XII RPL 2" },
+        { nis: "242510072", name: "ZULFADHLI AHMAD", class: "XII RPL 2" },
+
+        { nis: "242510073", name: "ARTIKA AULIA", class: "XII RPL 3" },
+        { nis: "242510074", name: "BAGUS TRI WIJAKSANA", class: "XII RPL 3" },
+        {
+          nis: "242510075",
+          name: "BINTANG ZAHRA FRICILYA",
+          class: "XII RPL 3",
+        },
+        { nis: "242510076", name: "DAFA ALGHIFFARI", class: "XII RPL 3" },
+        { nis: "242510077", name: "DEWI NURAINI", class: "XII RPL 3" },
+        { nis: "242510078", name: "DEWO PURNOMO", class: "XII RPL 3" },
+        { nis: "242510079", name: "DINAR NURHIDAYAH", class: "XII RPL 3" },
+        {
+          nis: "242510080",
+          name: "FAHIM KHAIRULLAH SASONO",
+          class: "XII RPL 3",
+        },
+        { nis: "242510081", name: "FAHRI HADY LUGINA", class: "XII RPL 3" },
+        { nis: "242510082", name: "FIKRA TAUFIKURRAHMAN", class: "XII RPL 3" },
+        {
+          nis: "242510083",
+          name: "GENTA AMUKTI NUSANTARA",
+          class: "XII RPL 3",
+        },
+        {
+          nis: "242510084",
+          name: "HARRY JEREMY LENEAR SIREGAR",
+          class: "XII RPL 3",
+        },
+        {
+          nis: "242510085",
+          name: "HERMAN SEPTIANO PAKPAHAN",
+          class: "XII RPL 3",
+        },
+        {
+          nis: "242510086",
+          name: "HERZA FARANDY ZULVICAR",
+          class: "XII RPL 3",
+        },
+        { nis: "242510087", name: "KEMAS DAFFA ALVAYUDA", class: "XII RPL 3" },
+        {
+          nis: "242510088",
+          name: "KEZIA GRACIA AURELIA MARAMIS",
+          class: "XII RPL 3",
+        },
+        { nis: "242510089", name: "LUTFI RAHMAWATI", class: "XII RPL 3" },
+        {
+          nis: "242510090",
+          name: "MAHATHIR AL BAIHAQI LUBIS",
+          class: "XII RPL 3",
+        },
+        { nis: "242510091", name: "MUHAMMAD RAZAN", class: "XII RPL 3" },
+        { nis: "242510092", name: "MUHAMMAD YAZID FAUZAN", class: "XII RPL 3" },
+        {
+          nis: "242510093",
+          name: "MUHAMMAD ZACKY ALFARIZZY",
+          class: "XII RPL 3",
+        },
+        { nis: "242510094", name: "NAFISAH", class: "XII RPL 3" },
+        { nis: "242510095", name: "NAUFAL FADHIL AKBAR", class: "XII RPL 3" },
+        {
+          nis: "242510096",
+          name: "NAYLA AFIFAH RAMADHANI",
+          class: "XII RPL 3",
+        },
+        { nis: "242510097", name: "NOVIA NUR QULUBINA", class: "XII RPL 3" },
+        { nis: "242510098", name: "NOVIRA INDAH LESTARI", class: "XII RPL 3" },
+        { nis: "242510099", name: "NUR FITRIA NINGSIH", class: "XII RPL 3" },
+        { nis: "242510100", name: "NURHALIZA PRATIWI", class: "XII RPL 3" },
+        {
+          nis: "242510101",
+          name: "RAHMA YULIYANA SAPUTRA DEWI",
+          class: "XII RPL 3",
+        },
+        { nis: "242510102", name: "RAKHA RACHMANDANI", class: "XII RPL 3" },
+        { nis: "242510103", name: "RANDY WAFIC DW", class: "XII RPL 3" },
+        { nis: "242510104", name: "SHAFA NUR AFIFAH", class: "XII RPL 3" },
+        { nis: "242510105", name: "SHAKURA FATU ZAHRA", class: "XII RPL 3" },
+        { nis: "242510106", name: "SITI FAUZIAH", class: "XII RPL 3" },
+        { nis: "242510107", name: "SYARIFUL FATA", class: "XII RPL 3" },
+        { nis: "242510108", name: "YOVA ANANDA", class: "XII RPL 3" },
+
+        // XII KA 2
+        {
+          nis: "242510217",
+          name: "AL MAGHVIRAH FITRIA NUNTJI",
+          class: "XII KA 2",
+        },
+        { nis: "242510218", name: "ARETHA PUTRI", class: "XII KA 2" },
+        {
+          nis: "242510219",
+          name: "DHAIFULLOH NAUFAL YAFI WIJAYA",
+          class: "XII KA 2",
+        },
+        { nis: "242510220", name: "ERLAN HAFIZH LASE", class: "XII KA 2" },
+        { nis: "242510221", name: "FACHRIE ADHI PERMANA", class: "XII KA 2" },
+        { nis: "242510222", name: "FADLAN RIFAT EL HAFZ", class: "XII KA 2" },
+        {
+          nis: "242510223",
+          name: "FEBRIANA RAMADHANI SANTOSO",
+          class: "XII KA 2",
+        },
+        { nis: "242510225", name: "FIRDA ZAHRANI", class: "XII KA 2" },
+        {
+          nis: "242510226",
+          name: "FLAVIANA RENI WIDYANINGSIH",
+          class: "XII KA 2",
+        },
+        { nis: "242510227", name: "ILHAM SYAPUTRA", class: "XII KA 2" },
+        { nis: "242510228", name: "INTAN FADYA NISWA", class: "XII KA 2" },
+        { nis: "242510229", name: "KEYSYA FADYA SYARIF", class: "XII KA 2" },
+        { nis: "242510230", name: "KHEISYA ARDELIA MURTI", class: "XII KA 2" },
+        { nis: "242510231", name: "LUTHFIAN FADILLA", class: "XII KA 2" },
+        {
+          nis: "242510232",
+          name: "MANGGALA MOURENZA ADIPUTRA",
+          class: "XII KA 2",
+        },
+        { nis: "242510233", name: "MEUTIA RAHMA KAMILA", class: "XII KA 2" },
+        { nis: "242510234", name: "MUFFIDA SALFIYYAH", class: "XII KA 2" },
+        { nis: "242510235", name: "MUHAMAD RAFIF ALTHAF", class: "XII KA 2" },
+        {
+          nis: "242510236",
+          name: "MUHAMMAD HAFIDZ ADDINARY",
+          class: "XII KA 2",
+        },
+        { nis: "242510237", name: "NASYWA SYIFA KAMILA", class: "XII KA 2" },
+        { nis: "242510238", name: "NAZHIFA AULIA SUNJAYA", class: "XII KA 2" },
+        { nis: "242510239", name: "RAINA PUTRI KALINDA", class: "XII KA 2" },
+        { nis: "242510240", name: "RAYHAN DWI RAMADHAN", class: "XII KA 2" },
+        { nis: "242510241", name: "RAYKA ARBAA NOER RAZAK", class: "XII KA 2" },
+        { nis: "242510242", name: "SAFA ANANDITA HERMAWAN", class: "XII KA 2" },
+        { nis: "242510243", name: "SASKA AZAHRA", class: "XII KA 2" },
+        { nis: "242510244", name: "SEISYA NUR DAMAYANTI", class: "XII KA 2" },
+        { nis: "242510245", name: "SENO AZHAR PAMBUDI", class: "XII KA 2" },
+        { nis: "242510246", name: "SEPHIA RAHMA HAYYU", class: "XII KA 2" },
+        {
+          nis: "242510247",
+          name: "SHAZIA AMIRA AZKA WIDHARNA",
+          class: "XII KA 2",
+        },
+        { nis: "242510248", name: "SURYA ABDULLAH", class: "XII KA 2" },
+        { nis: "242510249", name: "SYAHRUL FADILAH", class: "XII KA 2" },
+        { nis: "242510250", name: "SYIFA KHAIRUNISA", class: "XII KA 2" },
+        {
+          nis: "242510251",
+          name: "YOSEPHINE SEPTYANITA ARITONA",
+          class: "XII KA 2",
+        },
+        { nis: "242510252", name: "ZAHWA ALAYDA HASAN", class: "XII KA 2" },
+
+        // XI RPL 1
+        { nis: "252610001", name: "ABI CAHYA FIRDAUS", class: "XI RPL 1" },
+        { nis: "252610002", name: "ACCESA OOZORA SACHI", class: "XI RPL 1" },
+        { nis: "252610003", name: "AFARDAN RESTA DINATA", class: "XI RPL 1" },
+        { nis: "252610004", name: "ALFAHRIZI VIVALDI", class: "XI RPL 1" },
+        { nis: "252610005", name: "ALWAN FARROS NUFAIL", class: "XI RPL 1" },
+        {
+          nis: "252610006",
+          name: "ANANDA RAIHAN PUTRA SIGIT",
+          class: "XI RPL 1",
+        },
+        { nis: "252610007", name: "ANISA ARMADANI", class: "XI RPL 1" },
+        { nis: "252610008", name: "ARI RAHMAN SETIAWAN", class: "XI RPL 1" },
+        { nis: "252610009", name: "ARIFIN SYAPUTRA", class: "XI RPL 1" },
+        {
+          nis: "252610010",
+          name: "ARUM SEKARWATI SULAIMAN",
+          class: "XI RPL 1",
+        },
+        { nis: "252610011", name: "BAGHIZA MALIKAH", class: "XI RPL 1" },
+        { nis: "252610012", name: "DAMAR PRAYOGO", class: "XI RPL 1" },
+        { nis: "252610013", name: "DANIELLA INDIRA PUTRI", class: "XI RPL 1" },
+        { nis: "252610014", name: "DYTA AYU LESTARI", class: "XI RPL 1" },
+        { nis: "252610015", name: "ELANG PUTRA ALVIANTO", class: "XI RPL 1" },
+        { nis: "252610016", name: "FAHDA AUFA NAZLIYAH", class: "XI RPL 1" },
+        { nis: "252610017", name: "FATHIR RIZQI AL-KAHFI", class: "XI RPL 1" },
+        { nis: "252610018", name: "FATHIYA NUR RAMADHANIE", class: "XI RPL 1" },
+        { nis: "252610019", name: "FEBRIAN RIZKY AULIA", class: "XI RPL 1" },
+        { nis: "252610020", name: "FIAN TAQY PUTRA", class: "XI RPL 1" },
+        { nis: "252610021", name: "GHAISAN RAFIF ZUHAIR", class: "XI RPL 1" },
+        { nis: "252610022", name: "HABIBIE NASUTION", class: "XI RPL 1" },
+        { nis: "252610023", name: "IMAM RESA PRASETYO", class: "XI RPL 1" },
+        { nis: "252610024", name: "MUHAMMAD FAHRI", class: "XI RPL 1" },
+        { nis: "252610025", name: "MUHAMMAD ILYAS NUBAID", class: "XI RPL 1" },
+        {
+          nis: "252610026",
+          name: "NAUFAL ZAKWAN MUQORROBIN",
+          class: "XI RPL 1",
+        },
+        { nis: "252610027", name: "NAYLA RIZKIYA", class: "XI RPL 1" },
+        { nis: "252610028", name: "NISRINA ZAHRA NADIFA", class: "XI RPL 1" },
+        { nis: "252610029", name: "RADITYA ZAHWAN ROMDANI", class: "XI RPL 1" },
+        { nis: "252610030", name: "RAKHA QOLBI WIBOWO", class: "XI RPL 1" },
+        { nis: "252610031", name: "RASYA ADISA PRATAMA", class: "XI RPL 1" },
+        {
+          nis: "252610032",
+          name: "RAYVAN HAFIZH NUR SIDIQ",
+          class: "XI RPL 1",
+        },
+        { nis: "252610033", name: "RIZIQ MUSTOFA", class: "XI RPL 1" },
+        { nis: "252610034", name: "SATRIO RIZKY RAMADHAN", class: "XI RPL 1" },
+        { nis: "252610035", name: "SELFI PUTRI AHMADI", class: "XI RPL 1" },
+        { nis: "252610036", name: "SYAFA RAHMANIA SAFITRI", class: "XI RPL 1" },
+        { nis: "252610037", name: "SYAFIRA CITRA KIREINA", class: "XI RPL 1" },
+        { nis: "252610038", name: "TUTIKA NOVITASARI", class: "XI RPL 1" },
+        {
+          nis: "252610039",
+          name: "WILSON MACKENZIE JOCELYN",
+          class: "XI RPL 1",
+        },
+        { nis: "252610040", name: "ZAHRATUSYIFA", class: "XI RPL 1" },
+        { nis: "252610041", name: "ZIZAD QILAL HAMZAH", class: "XI RPL 1" },
+
+        // XI RPL 2
+        { nis: "252610042", name: "AISYAH AURORA ZULFA", class: "XI RPL 2" },
+        { nis: "252610043", name: "APRILIA SUCI RAHAYU", class: "XI RPL 2" },
+        { nis: "252610044", name: "ARNOLD NATHANAEL", class: "XI RPL 2" },
+        {
+          nis: "252610045",
+          name: "ARYA DAFFA TRIESYAPUTRA",
+          class: "XI RPL 2",
+        },
+        { nis: "252610046", name: "AUFA GHIFARI AL AZIZ", class: "XI RPL 2" },
+        { nis: "252610047", name: "AZKIA LARASATI", class: "XI RPL 2" },
+        { nis: "252610048", name: "CAESAR IVAN PARANADA", class: "XI RPL 2" },
+        { nis: "252610049", name: "CHIKO ALVIANO", class: "XI RPL 2" },
+        { nis: "252610050", name: "FAKHRI ABDUL FATTAH", class: "XI RPL 2" },
+        { nis: "252610051", name: "FAZZYAH BENNOVRY", class: "XI RPL 2" },
+        { nis: "252610052", name: "FIKA ZHAFIRAH ALFIANI", class: "XI RPL 2" },
+        { nis: "252610053", name: "GLADYS VALERIE SAPUTRA", class: "XI RPL 2" },
+        { nis: "252610054", name: "ILHAM ADRIARA INIESTA", class: "XI RPL 2" },
+        { nis: "252610055", name: "IRZA SEPTIAN", class: "XI RPL 2" },
+        {
+          nis: "252610056",
+          name: "KEMAL PUTRA FERNANDO HOSE",
+          class: "XI RPL 2",
+        },
+        {
+          nis: "252610057",
+          name: "KEVIN ALVIANSYAH RAHMAN",
+          class: "XI RPL 2",
+        },
+        { nis: "252610058", name: "KEVIS NARYAMA", class: "XI RPL 2" },
+        {
+          nis: "252610059",
+          name: "KHALIFI RIDWAN AL-KADAFI",
+          class: "XI RPL 2",
+        },
+        { nis: "252610060", name: "LUCKY MORENO RAFAEL", class: "XI RPL 2" },
+        { nis: "252610061", name: "MAULANA RADITYA", class: "XI RPL 2" },
+        {
+          nis: "252610062",
+          name: "MAXWELL WILLIYAM LUMBANTOBING",
+          class: "XI RPL 2",
+        },
+        { nis: "252610063", name: "MUHAMMAD ARSYA ALFATIH", class: "XI RPL 2" },
+        {
+          nis: "252610064",
+          name: "MUHAMMAD DAFFA KURNIAWAN",
+          class: "XI RPL 2",
+        },
+        { nis: "252610066", name: "MUHAMMAD RIFQI ASHARI", class: "XI RPL 2" },
+        { nis: "252610067", name: "NAFISA NADIA SAFWA", class: "XI RPL 2" },
+        { nis: "252610068", name: "NANDA ALFARIZ", class: "XI RPL 2" },
+        { nis: "252610069", name: "NAZHWA SASTA QUEENSA", class: "XI RPL 2" },
+        {
+          nis: "252610070",
+          name: "NOEL CRISTOFER HUTAJULU",
+          class: "XI RPL 2",
+        },
+        { nis: "252610071", name: "NUR APRILIA", class: "XI RPL 2" },
+        { nis: "252610072", name: "PUTRI YASMIN ASSIYFAA", class: "XI RPL 2" },
+        {
+          nis: "252610073",
+          name: "RAFFI IKSAN NUR PRATAMA",
+          class: "XI RPL 2",
+        },
+        { nis: "252610074", name: "RANTI DEA ARDHIANTI", class: "XI RPL 2" },
+        {
+          nis: "252610075",
+          name: "REZY GUSFIANDY RAMADHAN",
+          class: "XI RPL 2",
+        },
+        { nis: "252610076", name: "RIFAI GUSTI RAMADHAN", class: "XI RPL 2" },
+        { nis: "252610077", name: "RISQITA FITRI", class: "XI RPL 2" },
+        { nis: "252610078", name: "RIYADI PRATAMA", class: "XI RPL 2" },
+        {
+          nis: "252610079",
+          name: "SEPTIAN ALIF AKBAR NUGROHO",
+          class: "XI RPL 2",
+        },
+        {
+          nis: "252610080",
+          name: "SHAKIENA DEWIAZALEA PUTRI",
+          class: "XI RPL 2",
+        },
+        { nis: "252610081", name: "SHEBI ASTRIYANI", class: "XI RPL 2" },
+        { nis: "252610082", name: "SUCI RAMADHANI ARIANDO", class: "XI RPL 2" },
+        { nis: "252610083", name: "VELINO DARREL SAMOSIR", class: "XI RPL 2" },
+
+        // XI RPL 3
+        { nis: "252610084", name: "ABDULLAH ALI RAHMAN", class: "XI RPL 3" },
+        { nis: "252610085", name: "ABY MAULANA", class: "XI RPL 3" },
+        {
+          nis: "252610086",
+          name: "AGHA SYAHDAN MISTABUL IKHSAN",
+          class: "XI RPL 3",
+        },
+        { nis: "252610087", name: "AHMAD RIZQI", class: "XI RPL 3" },
+        { nis: "252610088", name: "ANISA APRILIA PUTRI", class: "XI RPL 3" },
+        { nis: "252610089", name: "DAFFI KHALILAN", class: "XI RPL 3" },
+        { nis: "252610090", name: "DEINERA INAYAH CANDRA", class: "XI RPL 3" },
+        {
+          nis: "252610091",
+          name: "DESMOND PARULIAN NATAMA",
+          class: "XI RPL 3",
+        },
+        { nis: "252610092", name: "ELIA RISKY AMELIA", class: "XI RPL 3" },
+        { nis: "252610093", name: "FAID ISMAIL", class: "XI RPL 3" },
+        { nis: "252610094", name: "FATHIR RAMA AL AZMI", class: "XI RPL 3" },
+        { nis: "252610095", name: "FITRIA SEPTRIANA", class: "XI RPL 3" },
+        { nis: "252610096", name: "GHATAN JULIANO SUSANTO", class: "XI RPL 3" },
+        { nis: "252610097", name: "HANAN MAULA HAMZAH", class: "XI RPL 3" },
+        { nis: "252610098", name: "IKRAM DAFFA NUGROHO", class: "XI RPL 3" },
+        { nis: "252610099", name: "IRFAN RADITYA", class: "XI RPL 3" },
+        { nis: "252610100", name: "JOSE MARCELLO EMMANUEL", class: "XI RPL 3" },
+        { nis: "252610101", name: "LAILATUL ISTIQOMAH", class: "XI RPL 3" },
+        { nis: "252610102", name: "MUHAMMAD AL VARIZKY", class: "XI RPL 3" },
+        { nis: "252610103", name: "MUHAMMAD FAUZI DEWANTO", class: "XI RPL 3" },
+        {
+          nis: "252610104",
+          name: "MUHAMMAD IZUL MAALI PUTRA",
+          class: "XI RPL 3",
+        },
+        { nis: "252610105", name: "MUHAMMAD RAYYAN ABYAN", class: "XI RPL 3" },
+        { nis: "252610107", name: "NAILAH KHAIRUNNISA", class: "XI RPL 3" },
+        { nis: "252610108", name: "NAILAH PUTRI YANUAR", class: "XI RPL 3" },
+        { nis: "252610109", name: "NAUFAL ESTU PRAYOGI", class: "XI RPL 3" },
+        {
+          nis: "252610110",
+          name: "RADITHIA AZIFATIL IHSAN",
+          class: "XI RPL 3",
+        },
+        { nis: "252610111", name: "RADITHYA JAVAS NARARYA", class: "XI RPL 3" },
+        {
+          nis: "252610112",
+          name: "RAFFA ADITYA HADI WIBOWO",
+          class: "XI RPL 3",
+        },
+        { nis: "252610113", name: "RAFFAH PUTRA RAMADHAN", class: "XI RPL 3" },
+        {
+          nis: "252610114",
+          name: "RAFLI NANDA MAULIANSYAH",
+          class: "XI RPL 3",
+        },
+        { nis: "252610115", name: "RAYA PUTRA WIJAYA", class: "XI RPL 3" },
+        {
+          nis: "252610116",
+          name: "REGITA PRICILIA SIMAMORA",
+          class: "XI RPL 3",
+        },
+        { nis: "252610117", name: "RIZKI ASFA RAMADHAN", class: "XI RPL 3" },
+        { nis: "252610118", name: "RIZKI ZIDAN FARRAS", class: "XI RPL 3" },
+        { nis: "252610119", name: "SALMA FAUZIYAH RAHMA", class: "XI RPL 3" },
+        {
+          nis: "252610120",
+          name: "SELOPA ILMAIRA NURSABILAH",
+          class: "XI RPL 3",
+        },
+        { nis: "252610121", name: "SITI AZKA PUTRI SALMA", class: "XI RPL 3" },
+        { nis: "252610122", name: "SYABILLA ISHANA PUTRI", class: "XI RPL 3" },
+        { nis: "252610123", name: "TIRTA EMBUN BASUKI", class: "XI RPL 3" },
+        {
+          nis: "252610124",
+          name: "WIBIANSYAH AMALFI RIZQILLAH",
+          class: "XI RPL 3",
+        },
+        { nis: "252610125", name: "YASMIN BERLIANA PUTRI", class: "XI RPL 3" },
+
+        // X RPL 1
+        { nis: "262710001", name: "ADAM SAPUTRA", class: "X RPL 1" },
+        { nis: "262710002", name: "AHMAD KHOIRUL AZZAM", class: "X RPL 1" },
+        { nis: "262710003", name: "AINUN THANIA SALSABILA", class: "X RPL 1" },
+        { nis: "262710004", name: "AISYAH KHAYLA PUTRI", class: "X RPL 1" },
+        { nis: "262710005", name: "ALBAR HUDAN MAIDAFIQ", class: "X RPL 1" },
+        { nis: "262710006", name: "ALFIN ADI PRADANA", class: "X RPL 1" },
+        {
+          nis: "262710007",
+          name: "AMEERAH NARESWARI ARYA PUTRI",
+          class: "X RPL 1",
+        },
+        { nis: "262710008", name: "AORELIA TRY SHERA", class: "X RPL 1" },
+        { nis: "262710009", name: "ATHA FIKRI AL KHAIRI", class: "X RPL 1" },
+        { nis: "262710010", name: "DAVI SEPTIADI NUGROHO", class: "X RPL 1" },
+        { nis: "262710011", name: "EZRA FAIQ ZULFIKRI", class: "X RPL 1" },
+        { nis: "262710012", name: "EZRA ZABRIEL ZUNO", class: "X RPL 1" },
+        { nis: "262710013", name: "FAIZ FAQIHUDDIN", class: "X RPL 1" },
+        { nis: "262710014", name: "FARHAN AINUR ROFIQ", class: "X RPL 1" },
+        { nis: "262710015", name: "HAFIZH MUHAMMAD SYAMIL", class: "X RPL 1" },
+        { nis: "262710016", name: "IRSYAD KHAIR", class: "X RPL 1" },
+        { nis: "262710017", name: "KAYYISAH NUFAH", class: "X RPL 1" },
+        { nis: "262710018", name: "KENZI JAVAS FEBRIANU", class: "X RPL 1" },
+        { nis: "262710019", name: "KESIA NURAINI", class: "X RPL 1" },
+        { nis: "262710020", name: "KHAIRUL AQMAL", class: "X RPL 1" },
+        { nis: "262710021", name: "KORESH VALENTINO ARUAN", class: "X RPL 1" },
+        { nis: "262710022", name: "MUHAMMAD ALFIKRI", class: "X RPL 1" },
+        {
+          nis: "262710023",
+          name: "MUHAMMAD AZRIL ABYYANSYAH",
+          class: "X RPL 1",
+        },
+        { nis: "262710024", name: "MUHAMMAD FAIQ RABBANI", class: "X RPL 1" },
+        { nis: "262710025", name: "MUHAMMAD FAIZI FARAHAT", class: "X RPL 1" },
+        {
+          nis: "262710026",
+          name: "MUHAMMAD FIKRI FATHURROHMAN",
+          class: "X RPL 1",
+        },
+        { nis: "262710027", name: "MUHAMMAD HAFIDZ", class: "X RPL 1" },
+        { nis: "262710028", name: "MUHAMMAD RAFFAEL", class: "X RPL 1" },
+        {
+          nis: "262710029",
+          name: "MUHAMMAD TSAQIB ALFARABI",
+          class: "X RPL 1",
+        },
+        { nis: "262710030", name: "RADITYA PUTRA RAFADIKA", class: "X RPL 1" },
+        { nis: "262710031", name: "RAKA YOGA WARDHANA", class: "X RPL 1" },
+        {
+          nis: "262710032",
+          name: "RANGGA DAUD SEPTIAN MARPAUNG",
+          class: "X RPL 1",
+        },
+        { nis: "262710033", name: "RASYA ADILLA FATHIR", class: "X RPL 1" },
+        { nis: "262710034", name: "RIFAT AKBAR", class: "X RPL 1" },
+        { nis: "262710035", name: "RISNA MUTIA KHANSA", class: "X RPL 1" },
+        { nis: "262710036", name: "SITI FAIZAH HASHIFAH", class: "X RPL 1" },
+        { nis: "262710037", name: "SUCI RAHAYU RAMADANI", class: "X RPL 1" },
+        { nis: "262710038", name: "SYAFFARAZ AKAMA FADHIL", class: "X RPL 1" },
+        { nis: "262710039", name: "TAZKYA TUNNUFUS", class: "X RPL 1" },
+        { nis: "262710040", name: "THALITA PUTRI", class: "X RPL 1" },
+        {
+          nis: "262710041",
+          name: "WILDAN AKHSAN AL GHIFARI",
+          class: "X RPL 1",
+        },
+        { nis: "262710042", name: "YOSAFAT YOGI SEPTIAN", class: "X RPL 1" },
+        { nis: "262710043", name: "ZELLA GADIH KARUSYA", class: "X RPL 1" },
+
+        // X RPL 2
+        { nis: "262710044", name: "ABDIL ABIYU ZAHRAN", class: "X RPL 2" },
+        { nis: "262710045", name: "ADELIA HERMAWAN", class: "X RPL 2" },
+        { nis: "262710046", name: "AHMAD FADHIL AL FURQON", class: "X RPL 2" },
+        { nis: "262710047", name: "AISYAH AQILAH PUTRI", class: "X RPL 2" },
+        { nis: "262710048", name: "ALBERN RADITHYA OSMOND", class: "X RPL 2" },
+        { nis: "262710049", name: "ALNES MUTMAINAH SYAIBA", class: "X RPL 2" },
+        { nis: "262710050", name: "AMELIA", class: "X RPL 2" },
+        { nis: "262710051", name: "ANANDA SEBASTIAN", class: "X RPL 2" },
+        { nis: "262710052", name: "ANNISA ZULFA LATIFAH", class: "X RPL 2" },
+        {
+          nis: "262710053",
+          name: "DEVINA ZAHIRA PUTRI SALIM",
+          class: "X RPL 2",
+        },
+        { nis: "262710054", name: "DHIA SYARAFANA", class: "X RPL 2" },
+        { nis: "262710055", name: "DWI MARSININGSIH", class: "X RPL 2" },
+        { nis: "262710056", name: "EDHO SAPUTRA SADU", class: "X RPL 2" },
+        { nis: "262710057", name: "EKA MAI TRI ISWANTI", class: "X RPL 2" },
+        {
+          nis: "262710058",
+          name: "FELISYA ANGELINA LISTYAWAN",
+          class: "X RPL 2",
+        },
+        { nis: "262710059", name: "FREDERIK FIRDAUS", class: "X RPL 2" },
+        { nis: "262710060", name: "GILANG RAMADHAN", class: "X RPL 2" },
+        { nis: "262710061", name: "HUSEIN DAFA EPENDI", class: "X RPL 2" },
+        { nis: "262710062", name: "IBNU RASSYA HIMAWANTO", class: "X RPL 2" },
+        { nis: "262710063", name: "ISMOYO BINTANG PRATAMA", class: "X RPL 2" },
+        { nis: "262710064", name: "KENZIE PANDU CANDIKA", class: "X RPL 2" },
+        {
+          nis: "262710065",
+          name: "LAKEYSHA MAULIDA KHATULISTIANY",
+          class: "X RPL 2",
+        },
+        {
+          nis: "262710066",
+          name: "M.CHAIRUL AZZAM PEBRIYANTO",
+          class: "X RPL 2",
+        },
+        { nis: "262710067", name: "MAULANA MALIK IBRAHIM", class: "X RPL 2" },
+        { nis: "262710068", name: "MUHAMMAD BAYANUL HAQIQI", class: "X RPL 2" },
+        {
+          nis: "262710069",
+          name: "MUHAMMAD FATHURRAHMAN ZAID",
+          class: "X RPL 2",
+        },
+        {
+          nis: "262710070",
+          name: "MUHAMMAD NAZRIEL AL BUCHORI",
+          class: "X RPL 2",
+        },
+        { nis: "262710071", name: "MUHAMMAD NUR ALFIANSYAH", class: "X RPL 2" },
+        { nis: "262710072", name: "NABILA TRI OKTAVIANI", class: "X RPL 2" },
+        { nis: "262710073", name: "NARA ARHAB PARAMUDI", class: "X RPL 2" },
+        { nis: "262710074", name: "OKTAVIAN REZA ALIFI", class: "X RPL 2" },
+        { nis: "262710075", name: "PANJI DWI PUTRA MEILANO", class: "X RPL 2" },
+        { nis: "262710076", name: "PUTRI HARUMI", class: "X RPL 2" },
+        { nis: "262710077", name: "RAFAEL YUANDIKA CHRISTO", class: "X RPL 2" },
+        { nis: "262710078", name: "RARAS HAFIETIYA", class: "X RPL 2" },
+        { nis: "262710079", name: "REAFAL KHALIS SAPUTRA", class: "X RPL 2" },
+        {
+          nis: "262710080",
+          name: "SALWA DWI PUTRI SYANIEKA",
+          class: "X RPL 2",
+        },
+        { nis: "262710081", name: "SHABILA PARDIAN PUTRI", class: "X RPL 2" },
+        { nis: "262710082", name: "SHAFA SADIDA ZAHRA", class: "X RPL 2" },
+        { nis: "262710083", name: "SURYA ATMAJAYA KENCANA", class: "X RPL 2" },
+        {
+          nis: "262710084",
+          name: "VERDADEIRO GUERREIRO HELMI WIJAYA",
+          class: "X RPL 2",
+        },
+        { nis: "262710085", name: "WAHYU FITRI SUDARYANTO", class: "X RPL 2" },
+        { nis: "262710086", name: "YAHYA ISRAR ALTAMIS", class: "X RPL 2" },
+        { nis: "262710087", name: "ZHAFAR SHIDIQ LUBIS", class: "X RPL 2" },
+
+        // X RPL 3
+        { nis: "262710088", name: "ACHMAD DWI KURNIAWAN", class: "X RPL 3" },
+        { nis: "262710089", name: "AL BASYSYAR MUHAMMAD", class: "X RPL 3" },
+        { nis: "262710090", name: "ALIEF HERNANSYAH", class: "X RPL 3" },
+        { nis: "262710091", name: "ANGGITA BHANUWATI", class: "X RPL 3" },
+        { nis: "262710092", name: "ARINI", class: "X RPL 3" },
+        { nis: "262710093", name: "ASHILAH QURROTUN HAYAH", class: "X RPL 3" },
+        { nis: "262710094", name: "ASYRAF AL-FAQIH", class: "X RPL 3" },
+        {
+          nis: "262710095",
+          name: "BAGUS ZIAD RIZQY NURYANTO",
+          class: "X RPL 3",
+        },
+        {
+          nis: "262710096",
+          name: "BALQIS SHABRINA CHAYRUNNISA",
+          class: "X RPL 3",
+        },
+        { nis: "262710097", name: "BENNY SOEKOCO", class: "X RPL 3" },
+        { nis: "262710098", name: "CALLISTA SALSAVABILA", class: "X RPL 3" },
+        { nis: "262710099", name: "CORNELIUS", class: "X RPL 3" },
+        {
+          nis: "262710100",
+          name: "CRISTA FLOWRENCIA NAULINA",
+          class: "X RPL 3",
+        },
+        { nis: "262710101", name: "CUT TIEN MINAR AURA", class: "X RPL 3" },
+        { nis: "262710102", name: "DARUL FATIH KURNIA", class: "X RPL 3" },
+        { nis: "262710103", name: "DEANDRA FIKRI MAULANA", class: "X RPL 3" },
+        { nis: "262710104", name: "EKA FAHRI RAMADHAN", class: "X RPL 3" },
+        {
+          nis: "262710105",
+          name: "FADILAH NURALIF SULISTYO",
+          class: "X RPL 3",
+        },
+        { nis: "262710106", name: "FAJRI IBRAHIM BAIHAQI", class: "X RPL 3" },
+        { nis: "262710107", name: "HAIQAL DANDI", class: "X RPL 3" },
+        {
+          nis: "262710108",
+          name: "HASYIM HUSSEIN ZATA ALAYUBI",
+          class: "X RPL 3",
+        },
+        { nis: "262710109", name: "INTAN NUR AINI", class: "X RPL 3" },
+        {
+          nis: "262710110",
+          name: "KENNARD MCHENDRI HAGAKORE",
+          class: "X RPL 3",
+        },
+        { nis: "262710111", name: "KHANZA RAISA HAKIMAH", class: "X RPL 3" },
+        { nis: "262710112", name: "KHONITA SARIFAH", class: "X RPL 3" },
+        { nis: "262710113", name: "LIVIA SAPTIANA PRATIWI", class: "X RPL 3" },
+        { nis: "262710114", name: "LUTHFI ZALFAA ALFARAS", class: "X RPL 3" },
+        { nis: "262710115", name: "MAHESA HIRZUL YAMANI", class: "X RPL 3" },
+        { nis: "262710116", name: "MUHAMAD RIZKY ADITYA", class: "X RPL 3" },
+        { nis: "262710117", name: "MUHAMMAD AISAR RAFI", class: "X RPL 3" },
+        {
+          nis: "262710118",
+          name: "MUHAMMAD FAJLIAN APRIANDI",
+          class: "X RPL 3",
+        },
+        { nis: "262710119", name: "MUHAMMAD ILHAM TANJUNG", class: "X RPL 3" },
+        { nis: "262710120", name: "MUHAMMAD JINDAN", class: "X RPL 3" },
+        { nis: "262710121", name: "MUHAMMAD PAHRI RAMADHAN", class: "X RPL 3" },
+        { nis: "262710122", name: "MUHAMMAD RAFA FADILAH", class: "X RPL 3" },
+        { nis: "262710123", name: "MUHAMMAD RIZKI ABDULLAH", class: "X RPL 3" },
+        { nis: "262710124", name: "MUHAMMAD ZIDAN FEBRYAN", class: "X RPL 3" },
+        { nis: "262710125", name: "NABILA NAULI SILALAHI", class: "X RPL 3" },
+        {
+          nis: "262710126",
+          name: "NATANAEL NAHASON PRAWIRA",
+          class: "X RPL 3",
+        },
+        { nis: "262710127", name: "NUR HIKMAH", class: "X RPL 3" },
+        { nis: "262710128", name: "RAMEYZA ALYA", class: "X RPL 3" },
+        { nis: "262710129", name: "REHAN IQBAL PRIYANTO", class: "X RPL 3" },
+        { nis: "262710130", name: "RIZKA RAMADHANI", class: "X RPL 3" },
+        { nis: "262710131", name: "RIZKY RAMADHAN", class: "X RPL 3" },
+
+        // X LPB 1
+        {
+          nis: "262710132",
+          name: "AISYAH NUR FITRIA RAMADHANI",
+          class: "X LPB 1",
+        },
+        { nis: "262710133", name: "ALYA PUTRI ZAWANAH", class: "X LPB 1" },
+        { nis: "262710134", name: "ANA ASSYIFA", class: "X LPB 1" },
+        { nis: "262710135", name: "ANATASYA PUTRI MAULIDA", class: "X LPB 1" },
+        { nis: "262710136", name: "ANZANI ZIBRIA", class: "X LPB 1" },
+        { nis: "262710137", name: "AULIA INDAH DESTIANI", class: "X LPB 1" },
+        { nis: "262710138", name: "DAVINA AISYAH KAYILILA", class: "X LPB 1" },
+        {
+          nis: "262710139",
+          name: "FADIYAH LABIBAH NOVIYANTI",
+          class: "X LPB 1",
+        },
+        { nis: "262710140", name: "FIRYAL GHINA FAIHA", class: "X LPB 1" },
+        { nis: "262710141", name: "GALUH TRI WIJAYATI", class: "X LPB 1" },
+        { nis: "262710142", name: "GWEN SYLA KIRANA", class: "X LPB 1" },
+        { nis: "262710143", name: "HUSNA AMIRA FARHANAH", class: "X LPB 1" },
+        { nis: "262710144", name: "IMLAN SANDI RAHMAN", class: "X LPB 1" },
+        { nis: "262710145", name: "INTAN MAULINA ANDINI", class: "X LPB 1" },
+        { nis: "262710146", name: "INTAN SARI NUR AYSAH", class: "X LPB 1" },
+        {
+          nis: "262710147",
+          name: "KEYLA DZIKRINA QUEEN SIREGAR",
+          class: "X LPB 1",
+        },
+        { nis: "262710148", name: "KEZHYA PUTRI KHIRANI", class: "X LPB 1" },
+        { nis: "262710149", name: "KHANSA ZALFA PUJA", class: "X LPB 1" },
+        { nis: "262710150", name: "ABDULLAH FURON SETIAWAN", class: "X LPB 1" },
+        { nis: "262710151", name: "M.ANDIKA NOVRIADI", class: "X LPB 1" },
+        { nis: "262710152", name: "MIKAILA RIZKY SABILA", class: "X LPB 1" },
+        { nis: "262710153", name: "MILA ASSYIFATURAHMA", class: "X LPB 1" },
+        { nis: "262710154", name: "MUHAMAD RALFY SADDAT", class: "X LPB 1" },
+        {
+          nis: "262710155",
+          name: "MUHAMMAD SYAHRIL ANDHIKA",
+          class: "X LPB 1",
+        },
+        {
+          nis: "262710156",
+          name: "NABILA SALSABILA AULIA YUSUP",
+          class: "X LPB 1",
+        },
+        {
+          nis: "262710157",
+          name: "NADIRA ASMARANI TUFAILAH",
+          class: "X LPB 1",
+        },
+        { nis: "262710158", name: "NAHZA RIFFANA APRILIA", class: "X LPB 1" },
+        { nis: "262710159", name: "NAILA WIJDANIAH ASYAM", class: "X LPB 1" },
+        { nis: "262710160", name: "NAILA YAQUTA KALUKU", class: "X LPB 1" },
+        { nis: "262710161", name: "NAYUNDA FAREN ARIESTHA", class: "X LPB 1" },
+        { nis: "262710162", name: "NISSA CLARA VANIA", class: "X LPB 1" },
+        { nis: "262710163", name: "NURHAYA ROSADI", class: "X LPB 1" },
+        { nis: "262710164", name: "NURMALIA PUTRI MAULIDA", class: "X LPB 1" },
+        { nis: "262710165", name: "PRISHA SAMARA ADRIANTO", class: "X LPB 1" },
+        { nis: "262710166", name: "PUTRI RAHMAWATI", class: "X LPB 1" },
+        { nis: "262710167", name: "RAHMADAYANTI", class: "X LPB 1" },
+        { nis: "262710168", name: "REGITA AISYAH FATHIN", class: "X LPB 1" },
+        { nis: "262710169", name: "SHAPMAWATI", class: "X LPB 1" },
+        { nis: "262710170", name: "SISKA PUTRI ARIYANI", class: "X LPB 1" },
+        { nis: "262710171", name: "SITI MUNIRAH", class: "X LPB 1" },
+        { nis: "262710172", name: "SYAFA INDIRA PUTRI", class: "X LPB 1" },
+        { nis: "262710173", name: "SYAVIRA DARMAWAN", class: "X LPB 1" },
+        { nis: "262710174", name: "TALITHA CHANDA ANEZKA S", class: "X LPB 1" },
+        { nis: "262710175", name: "YUDA SAPUTRA PRATAMA", class: "X LPB 1" },
+      ];
+
+      let currentSessionUser = null;
+      let fileBase64 = null;
+      let fileMimeType = null;
+      let fileName = null;
+      let userDistance = null;
+
+      window.onload = function () {
+        setInterval(updateClock, 1000);
+        const savedUser = localStorage.getItem("logged_in_student");
+        if (savedUser) {
+          currentSessionUser = JSON.parse(savedUser);
+          showDashboard();
+        }
+      };
+
+      function retryLocation() {
+        document.getElementById("gps-spinner").classList.remove("hidden");
+        document.getElementById("gps-icon").classList.add("hidden");
+
+        let statusText = document.getElementById("gps-status");
+        statusText.innerText = "Mencari ulang sinyal GPS...";
+        statusText.classList.replace("text-red-600", "text-gray-500");
+
+        getLocation();
+      }
+
+      function updateClock() {
+        const now = new Date();
+        document.getElementById("live-time").innerText = now.toLocaleString(
+          "id-ID",
+          {
+            weekday: "long",
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          },
+        );
+      }
+
+      function handleLogin(event) {
+        event.preventDefault();
+        const usernameInput = document.getElementById("username").value.trim();
+        const passwordInput = document.getElementById("password").value.trim();
+
+        const student = studentsDatabase.find(
+          (s) => s.nis === usernameInput && s.nis === passwordInput,
+        );
+        if (student) {
+          currentSessionUser = student;
+          localStorage.setItem("logged_in_student", JSON.stringify(student));
+          showDashboard();
+        } else {
+          document.getElementById("login-error").classList.remove("hidden");
+        }
+      }
+
+      function showDashboard() {
+        document.getElementById("login-page").classList.add("hidden");
+        document.getElementById("dashboard-page").classList.remove("hidden");
+        document.getElementById("student-name").innerText =
+          currentSessionUser.name;
+        document.getElementById("student-nis").innerText =
+          currentSessionUser.nis;
+        document.getElementById("student-class").innerText =
+          currentSessionUser.class;
+
+        const radioMasuk = document.querySelector('input[value="Masuk"]');
+        const radioPulang = document.querySelector('input[value="Pulang"]');
+        radioMasuk.checked = true;
+        radioPulang.checked = false;
+
+        checkAttendanceRules();
+        renderAttendanceHistory();
+        getLocation();
+      }
+
+      function getLocation() {
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(showPosition, showError, {
+            enableHighAccuracy: true,
+            timeout: 30000,
+            maximumAge: 15000,
+          });
+        } else {
+          setGpsError("Browser tidak mendukung GPS.");
+        }
+      }
+
+      function showPosition(position) {
+        const userLat = position.coords.latitude;
+        const userLon = position.coords.longitude;
+
+        userDistance = Math.round(
+          calculateDistance(SCHOOL_LAT, SCHOOL_LON, userLat, userLon),
+        );
+
+        const statusText = document.getElementById("gps-status");
+        const icon = document.getElementById("gps-icon");
+        const spinner = document.getElementById("gps-spinner");
+
+        spinner.classList.add("hidden");
+        icon.classList.remove("hidden");
+
+        if (userDistance <= MAX_DISTANCE) {
+          icon.classList.replace("bg-red-500", "bg-green-500");
+          statusText.innerHTML = `Sesuai Area (Jarak: <b>${userDistance}m</b>)`;
+          statusText.classList.replace("text-gray-500", "text-green-600");
+          validateForm();
+        } else {
+          icon.classList.replace("bg-green-500", "bg-red-500");
+          statusText.innerHTML = `Di Luar Area (Jarak: <b>${userDistance}m</b>)`;
+          statusText.classList.replace("text-gray-500", "text-red-600");
+          lockSubmitButton("Jarak Anda terlalu jauh dari sekolah.");
+        }
+      }
+
+      function showError(error) {
+        let msg = "Gagal mendapatkan lokasi.";
+        if (error.code === error.PERMISSION_DENIED) {
+          msg =
+            "Akses lokasi ditolak. Mohon aktifkan izin lokasi di browser Anda.";
+        }
+        setGpsError(msg);
+      }
+
+      function setGpsError(msg) {
+        document.getElementById("gps-spinner").classList.add("hidden");
+        let icon = document.getElementById("gps-icon");
+        icon.classList.remove("hidden");
+        icon.classList.replace("bg-green-500", "bg-red-500");
+
+        let statusText = document.getElementById("gps-status");
+        statusText.innerText = msg;
+        statusText.classList.replace("text-gray-500", "text-red-600");
+
+        lockSubmitButton("Izin lokasi diperlukan.");
+      }
+
+      function calculateDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371e3;
+        const p1 = (lat1 * Math.PI) / 180;
+        const p2 = (lat2 * Math.PI) / 180;
+        const dp = ((lat2 - lat1) * Math.PI) / 180;
+        const dl = ((lon2 - lon1) * Math.PI) / 180;
+
+        const a =
+          Math.sin(dp / 2) * Math.sin(dp / 2) +
+          Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+      }
+
+      function checkAttendanceRules() {
+        const history =
+          JSON.parse(localStorage.getItem("attendance_records")) || [];
+        const myHistory = history.filter(
+          (r) => r.nis === currentSessionUser.nis,
+        );
+
+        const now = new Date();
+        const todayStr = now.toLocaleDateString("id-ID");
+
+        const yesterday = new Date(now);
+        yesterday.setDate(yesterday.getDate() - 1);
+        const yestStr = yesterday.toLocaleDateString("id-ID");
+
+        const masukYest = myHistory.find(
+          (r) => r.dateStr === yestStr && r.tipe === "Masuk",
+        );
+        const pulangYest = myHistory.find(
+          (r) => r.dateStr === yestStr && r.tipe === "Pulang",
+        );
+
+        if (masukYest && !pulangYest) {
+          document.getElementById("warning-pulang").classList.remove("hidden");
+        } else {
+          document.getElementById("warning-pulang").classList.add("hidden");
+        }
+
+        validateForm(myHistory, todayStr, now);
+      }
+
+      function lockSubmitButton(pesan) {
+        const btnSubmit = document.getElementById("submit-btn");
+        btnSubmit.disabled = true;
+        btnSubmit.classList.replace("bg-green-600", "bg-gray-400");
+        btnSubmit.innerText = pesan;
+      }
+
+      function validateForm(myHistoryParam, todayStrParam, nowParam) {
+        if (userDistance === null || userDistance > MAX_DISTANCE) {
+          return;
+        }
+
+        const history =
+          myHistoryParam ||
+          JSON.parse(localStorage.getItem("attendance_records")) ||
+          [];
+        const myHistory = myHistoryParam
+          ? history
+          : history.filter((r) => r.nis === currentSessionUser.nis);
+
+        const now = nowParam || new Date();
+        const todayStr = todayStrParam || now.toLocaleDateString("id-ID");
+
+        const hasMasukToday = myHistory.some(
+          (r) => r.dateStr === todayStr && r.tipe === "Masuk",
+        );
+        const hasPulangToday = myHistory.some(
+          (r) => r.dateStr === todayStr && r.tipe === "Pulang",
+        );
+
+        const radioMasuk = document.querySelector('input[value="Masuk"]');
+        const radioPulang = document.querySelector('input[value="Pulang"]');
+        const btnSubmit = document.getElementById("submit-btn");
+        const msg = document.getElementById("absen-msg");
+        const currentHour = now.getHours();
+
+        msg.classList.add("hidden");
+        msg.innerText = "";
+        btnSubmit.disabled = false;
+        btnSubmit.classList.replace("bg-gray-400", "bg-green-600");
+        btnSubmit.innerText = "Kirim Absensi";
+
+        if (hasMasukToday) {
+          radioMasuk.disabled = true;
+          document
+            .getElementById("label-masuk")
+            .classList.add("opacity-50", "bg-gray-100");
+          if (radioMasuk.checked) radioPulang.checked = true;
+        }
+
+        if (hasPulangToday) {
+          radioPulang.disabled = true;
+          document
+            .getElementById("label-pulang")
+            .classList.add("opacity-50", "bg-gray-100");
+        } else if (currentHour < 15) {
+          radioPulang.disabled = true;
+          document
+            .getElementById("label-pulang")
+            .classList.add("opacity-50", "bg-gray-100");
+        } else {
+          radioPulang.disabled = false;
+          document
+            .getElementById("label-pulang")
+            .classList.remove("opacity-50", "bg-gray-100");
+        }
+
+        if (radioMasuk.checked && hasMasukToday) {
+          lockSubmitButton("Sudah absen masuk hari ini.");
+          msg.innerText = "Anda sudah melakukan absen masuk hari ini.";
+          msg.classList.remove("hidden");
+        }
+
+        if (radioPulang.checked) {
+          if (currentHour < 15) {
+            lockSubmitButton("Absen pulang jam 15.00");
+            msg.innerText =
+              "Absen pulang baru bisa dilakukan setelah jam 15.00.";
+            msg.classList.remove("hidden");
+          }
+          if (hasPulangToday) {
+            lockSubmitButton("Sudah absen pulang.");
+            msg.innerText = "Anda sudah melakukan absen pulang hari ini.";
+            msg.classList.remove("hidden");
+          }
+        }
+      }
+
+      function toggleAttachment() {
+        const status = document.querySelector(
+          'input[name="status"]:checked',
+        ).value;
+        const reasonSection = document.getElementById("reason-section");
+        const uploadLabel = document.getElementById("upload-label");
+
+        if (status === "Izin" || status === "Sakit") {
+          reasonSection.classList.remove("hidden");
+          uploadLabel.innerText = "Upload Surat / Bukti Izin atau Sakit";
+        } else {
+          reasonSection.classList.add("hidden");
+          uploadLabel.innerText =
+            "Upload Foto Bukti Kehadiran (Selfie / Lokasi)";
+        }
+      }
+
+      document
+        .getElementById("file-upload")
+        .addEventListener("change", function (e) {
+          const file = e.target.files[0];
+          const previewContainer = document.getElementById("preview-container");
+          const photoPreview = document.getElementById("photo-preview");
+
+          if (file) {
+            if (file.size > 3 * 1024 * 1024) {
+              alert("Ukuran file terlalu besar! Maksimal 3MB.");
+              this.value = "";
+              fileBase64 = null;
+              fileName = null;
+              fileMimeType = null;
+              previewContainer.classList.add("hidden");
+              return;
+            }
+            fileName = file.name;
+            fileMimeType = file.type;
+
+            const reader = new FileReader();
+            reader.onload = function (event) {
+              fileBase64 = event.target.result.split("base64,")[1];
+              if (file.type.startsWith("image/")) {
+                photoPreview.src = event.target.result;
+                previewContainer.classList.remove("hidden");
+              } else {
+                previewContainer.classList.add("hidden");
+              }
+            };
+            reader.readAsDataURL(file);
+          } else {
+            fileBase64 = null;
+            fileName = null;
+            fileMimeType = null;
+            previewContainer.classList.add("hidden");
+          }
+        });
+
+      function calculateLateMinutes() {
+        const now = new Date();
+        const target = new Date();
+        target.setHours(6, 30, 0, 0);
+        if (now > target) {
+          return Math.floor((now - target) / 60000);
+        }
+        return 0;
+      }
+
+      function submitAttendance(event) {
+        event.preventDefault();
+
+        if (userDistance > MAX_DISTANCE) {
+          alert("Anda berada di luar jangkauan sekolah!");
+          return;
+        }
+
+        if (!fileBase64) {
+          alert("Silakan upload foto bukti terlebih dahulu!");
+          return;
+        }
+
+        if (WEB_APP_URL === "TEMPEL_URL_WEB_APP_BARU_KAMU_DISINI") {
+          alert("Masukkan URL Google Web App milikmu di dalam kode!");
+          return;
+        }
+
+        const tipeAbsen = document.querySelector(
+          'input[name="tipe_absen"]:checked',
+        ).value;
+        const status = document.querySelector(
+          'input[name="status"]:checked',
+        ).value;
+        const keterangan = document.getElementById("keterangan-text").value;
+        const submitBtn = document.getElementById("submit-btn");
+
+        let terlambatInfo = "-";
+        if (tipeAbsen === "Masuk") {
+          let lateMins = calculateLateMinutes();
+          terlambatInfo =
+            lateMins > 0 ? `Terlambat ${lateMins} menit` : "Tepat Waktu";
+        }
+
+        submitBtn.innerText = "Mengirim Foto & Data...";
+        submitBtn.disabled = true;
+        submitBtn.classList.replace("bg-green-600", "bg-gray-400");
+
+        const now = new Date();
+        const timestampFull = now.toLocaleString("id-ID", {
+          dateStyle: "medium",
+          timeStyle: "short",
+        });
+        const dateOnlyStr = now.toLocaleDateString("id-ID");
+
+        const newRecord = {
+          date: timestampFull,
+          dateStr: dateOnlyStr,
+          nis: currentSessionUser.nis,
+          name: currentSessionUser.name,
+          class: currentSessionUser.class,
+          tipe_absen: tipeAbsen,
+          status: status,
+          terlambat: terlambatInfo,
+          keterangan: status === "Hadir" ? "-" : keterangan,
+          jarak: userDistance + " Meter",
+          fileName: fileName,
+          mimeType: fileMimeType,
+          fileData: fileBase64,
+        };
+
+        fetch(WEB_APP_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(newRecord),
+        })
+          .then(() => {
+            alert(
+              `Absensi ${tipeAbsen} BERHASIL dikirim!\nJarak Anda: ${userDistance}m dari pusat sekolah.`,
+            );
+
+            let totalHistory =
+              JSON.parse(localStorage.getItem("attendance_records")) || [];
+            totalHistory.unshift({
+              date: timestampFull,
+              dateStr: dateOnlyStr,
+              nis: currentSessionUser.nis,
+              tipe: tipeAbsen,
+              status: status,
+              infoTambahan: `${tipeAbsen === "Masuk" ? terlambatInfo : keterangan} (${userDistance}m)`,
+            });
+            localStorage.setItem(
+              "attendance_records",
+              JSON.stringify(totalHistory),
+            );
+
+            fileBase64 = null;
+            fileName = null;
+            fileMimeType = null;
+            document.getElementById("file-upload").value = "";
+            document.getElementById("keterangan-text").value = "";
+            document
+              .getElementById("preview-container")
+              .classList.add("hidden");
+
+            checkAttendanceRules();
+            renderAttendanceHistory();
+          })
+          .catch(() => alert("Gagal mengirim absensi. Cek koneksi internet."))
+          .finally(() => {
+            checkAttendanceRules();
+          });
+      }
+
+      function renderAttendanceHistory() {
+        const tableBody = document.getElementById("attendance-history-table");
+        tableBody.innerHTML = "";
+        const totalHistory =
+          JSON.parse(localStorage.getItem("attendance_records")) || [];
+        const studentHistory = totalHistory.filter(
+          (record) => record.nis === currentSessionUser.nis,
+        );
+
+        if (studentHistory.length === 0) {
+          tableBody.innerHTML = `<tr><td colspan="4" class="px-4 py-3 text-center text-gray-400 italic">Belum ada riwayat.</td></tr>`;
+          return;
+        }
+
+        studentHistory.forEach((record) => {
+          let badge = "bg-green-100 text-green-800";
+          if (record.status === "Izin") badge = "bg-yellow-100 text-yellow-800";
+          if (record.status === "Sakit") badge = "bg-red-100 text-red-800";
+
+          let info = record.infoTambahan || "-";
+          if (info.includes("Terlambat"))
+            info = `<span class="text-red-600 font-semibold">${info}</span>`;
+
+          tableBody.innerHTML += `
+            <tr class="hover:bg-gray-50 border-b border-gray-50">
+              <td class="px-4 py-3 whitespace-nowrap">${record.date}</td>
+              <td class="px-4 py-3 font-bold">${record.tipe}</td>
+              <td class="px-4 py-3"><span class="px-2 py-1 rounded text-xs font-semibold ${badge}">${record.status}</span></td>
+              <td class="px-4 py-3 text-xs text-gray-500 max-w-[140px] truncate" title="${record.infoTambahan}">${info}</td>
+            </tr>
+          `;
+        });
+      }
+
+      function handleLogout() {
+        localStorage.removeItem("logged_in_student");
+        currentSessionUser = null;
+        document.getElementById("dashboard-page").classList.add("hidden");
+        document.getElementById("login-page").classList.remove("hidden");
+      }
+    </script>
+  </body>
+</html>
