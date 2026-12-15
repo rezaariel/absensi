@@ -51,10 +51,11 @@ Dengan sistem ini, siswa dapat melakukan presensi, memilih status kehadiran, ser
 
 **Reza Ariel Saputra**
 
-Developer & Project Creator
+Developer & Collaborator
 
-GitHub: [@rezaariel](https://github.com/rezaariel)
-        
+GitHub: 
+[@yupa-wex](https://github.com/yupa-wex)
+[@rezaariel](https://github.com/rezaariel)
 
 ---
 
