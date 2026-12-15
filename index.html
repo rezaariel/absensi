@@ -255,6 +255,7 @@
 
               <!-- Upload Foto Bukti (Selalu tampil untuk Hadir, Izin, maupun Sakit) -->
               <div
+                id="upload-section"
                 class="bg-gray-50 p-4 rounded-lg border border-gray-200 space-y-3"
               >
                 <div>
@@ -271,22 +272,26 @@
                     class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                   />
                   <p class="text-xs text-gray-400 mt-1">
-                    Wajib dilampirkan. Maksimal ukuran file 3MB (JPG, PNG, atau
-                    PDF).
+                    Wajib dilampirkan untuk semua status kehadiran. Maksimal
+                    ukuran file 3MB (JPG, PNG, WebP, atau PDF).
                   </p>
                 </div>
 
-                <!-- Preview Foto -->
+                <!-- Preview Foto / Bukti -->
                 <div id="preview-container" class="hidden">
                   <p class="text-xs font-semibold text-gray-600 mb-1">
-                    Pratinjau Foto:
+                    Pratinjau Bukti:
                   </p>
                   <img
                     id="photo-preview"
                     src=""
                     alt="Pratinjau Bukti"
-                    class="max-h-48 rounded-lg border border-gray-300 object-cover shadow-sm"
+                    class="hidden max-h-48 rounded-lg border border-gray-300 object-cover shadow-sm"
                   />
+                  <p
+                    id="file-preview-info"
+                    class="hidden text-xs text-gray-600 break-all"
+                  ></p>
                 </div>
               </div>
 
@@ -298,6 +303,11 @@
               >
                 Mencari Lokasi Anda...
               </button>
+
+              <div
+                id="submit-status"
+                class="hidden text-sm rounded-lg p-3 border whitespace-pre-line"
+              ></div>
             </form>
           </div>
         </div>
@@ -1193,10 +1203,14 @@
         { nis: "262710175", name: "YUDA SAPUTRA PRATAMA", class: "X LPB 1" },
       ];
 
+      const MAX_FILE_SIZE = 3 * 1024 * 1024; // 3 MB
+
       let currentSessionUser = null;
       let fileBase64 = null;
       let fileMimeType = null;
       let fileName = null;
+      let isReadingFile = false;
+      let uploadReadId = 0;
       let userDistance = null;
 
       window.onload = function () {
@@ -1473,9 +1487,10 @@
         const reasonSection = document.getElementById("reason-section");
         const uploadLabel = document.getElementById("upload-label");
 
+        // Area upload & pratinjau foto TIDAK pernah disembunyikan untuk status apa pun.
         if (status === "Izin" || status === "Sakit") {
           reasonSection.classList.remove("hidden");
-          uploadLabel.innerText = "Upload Surat / Bukti Izin atau Sakit";
+          uploadLabel.innerText = "Upload Foto / Surat Bukti Izin atau Sakit";
         } else {
           reasonSection.classList.add("hidden");
           uploadLabel.innerText =
@@ -1483,43 +1498,159 @@
         }
       }
 
+      function setSubmitStatus(message, type) {
+        const box = document.getElementById("submit-status");
+        box.innerText = message;
+        box.classList.remove(
+          "hidden",
+          "bg-green-50",
+          "text-green-700",
+          "border-green-200",
+          "bg-red-50",
+          "text-red-700",
+          "border-red-200",
+          "bg-blue-50",
+          "text-blue-700",
+          "border-blue-200",
+        );
+
+        if (type === "success") {
+          box.classList.add("bg-green-50", "text-green-700", "border-green-200");
+        } else if (type === "error") {
+          box.classList.add("bg-red-50", "text-red-700", "border-red-200");
+        } else {
+          box.classList.add("bg-blue-50", "text-blue-700", "border-blue-200");
+        }
+      }
+
+      function hideSubmitStatus() {
+        const box = document.getElementById("submit-status");
+        box.classList.add("hidden");
+        box.innerText = "";
+      }
+
+      function resetAttachment(clearInput) {
+        uploadReadId++;
+        fileBase64 = null;
+        fileMimeType = null;
+        fileName = null;
+        isReadingFile = false;
+
+        const previewContainer = document.getElementById("preview-container");
+        const photoPreview = document.getElementById("photo-preview");
+        const filePreviewInfo = document.getElementById("file-preview-info");
+
+        photoPreview.src = "";
+        photoPreview.classList.add("hidden");
+        filePreviewInfo.innerText = "";
+        filePreviewInfo.classList.add("hidden");
+        previewContainer.classList.add("hidden");
+
+        if (clearInput) {
+          document.getElementById("file-upload").value = "";
+        }
+      }
+
+      function inferMimeTypeFromName(name) {
+        const ext = String(name || "")
+          .toLowerCase()
+          .split(".")
+          .pop();
+        const map = {
+          jpg: "image/jpeg",
+          jpeg: "image/jpeg",
+          png: "image/png",
+          webp: "image/webp",
+          gif: "image/gif",
+          bmp: "image/bmp",
+          pdf: "application/pdf",
+        };
+        return map[ext] || "";
+      }
+
+      function formatFileSize(bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+        return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+      }
+
       document
         .getElementById("file-upload")
         .addEventListener("change", function (e) {
           const file = e.target.files[0];
-          const previewContainer = document.getElementById("preview-container");
-          const photoPreview = document.getElementById("photo-preview");
+          hideSubmitStatus();
+          resetAttachment(false);
 
-          if (file) {
-            if (file.size > 3 * 1024 * 1024) {
-              alert("Ukuran file terlalu besar! Maksimal 3MB.");
-              this.value = "";
-              fileBase64 = null;
-              fileName = null;
-              fileMimeType = null;
-              previewContainer.classList.add("hidden");
+          if (!file) return;
+
+          if (file.size > MAX_FILE_SIZE) {
+            alert("Ukuran file terlalu besar! Maksimal 3MB.");
+            resetAttachment(true);
+            return;
+          }
+
+          const detectedMime =
+            file.type || inferMimeTypeFromName(file.name) || "";
+          const isImage = detectedMime.indexOf("image/") === 0;
+          const isPdf = detectedMime === "application/pdf";
+
+          if (!isImage && !isPdf) {
+            alert(
+              "Format file tidak didukung. Gunakan foto JPG/PNG/WebP atau PDF.",
+            );
+            resetAttachment(true);
+            return;
+          }
+
+          const readId = uploadReadId;
+          isReadingFile = true;
+
+          const reader = new FileReader();
+          reader.onload = function (event) {
+            if (readId !== uploadReadId) return; // sudah ada pilihan file yang lebih baru
+
+            const result = String(event.target.result || "");
+            const markerIndex = result.indexOf("base64,");
+            if (markerIndex === -1) {
+              resetAttachment(true);
+              alert("Gagal membaca file bukti. Silakan pilih ulang file.");
               return;
             }
-            fileName = file.name;
-            fileMimeType = file.type;
 
-            const reader = new FileReader();
-            reader.onload = function (event) {
-              fileBase64 = event.target.result.split("base64,")[1];
-              if (file.type.startsWith("image/")) {
-                photoPreview.src = event.target.result;
-                previewContainer.classList.remove("hidden");
-              } else {
-                previewContainer.classList.add("hidden");
-              }
-            };
-            reader.readAsDataURL(file);
-          } else {
-            fileBase64 = null;
-            fileName = null;
-            fileMimeType = null;
-            previewContainer.classList.add("hidden");
-          }
+            fileBase64 = result.slice(markerIndex + 7);
+            fileMimeType = detectedMime;
+            fileName = file.name;
+
+            const previewContainer = document.getElementById(
+              "preview-container",
+            );
+            const photoPreview = document.getElementById("photo-preview");
+            const filePreviewInfo =
+              document.getElementById("file-preview-info");
+
+            if (isImage) {
+              photoPreview.src = result;
+              photoPreview.classList.remove("hidden");
+            } else {
+              photoPreview.src = "";
+              photoPreview.classList.add("hidden");
+            }
+
+            filePreviewInfo.innerText = isImage
+              ? `${file.name} (${formatFileSize(file.size)})`
+              : `File PDF terpilih: ${file.name} (${formatFileSize(file.size)})`;
+            filePreviewInfo.classList.remove("hidden");
+            previewContainer.classList.remove("hidden");
+            isReadingFile = false;
+          };
+
+          reader.onerror = function () {
+            if (readId !== uploadReadId) return;
+            resetAttachment(true);
+            alert("Gagal membaca file bukti. Silakan coba lagi.");
+          };
+
+          reader.readAsDataURL(file);
         });
 
       function calculateLateMinutes() {
@@ -1532,21 +1663,32 @@
         return 0;
       }
 
-      function submitAttendance(event) {
+      async function submitAttendance(event) {
         event.preventDefault();
 
-        if (userDistance > MAX_DISTANCE) {
+        if (isReadingFile) {
+          alert("File bukti masih diproses. Tunggu sebentar lalu kirim lagi.");
+          return;
+        }
+
+        if (userDistance === null || userDistance > MAX_DISTANCE) {
           alert("Anda berada di luar jangkauan sekolah!");
           return;
         }
 
-        if (!fileBase64) {
+        if (!fileBase64 || !fileName) {
           alert("Silakan upload foto bukti terlebih dahulu!");
           return;
         }
 
-        if (WEB_APP_URL === "TEMPEL_URL_WEB_APP_BARU_KAMU_DISINI") {
-          alert("Masukkan URL Google Web App milikmu di dalam kode!");
+        if (
+          !/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec(?:\?.*)?$/.test(
+            WEB_APP_URL,
+          )
+        ) {
+          alert(
+            "URL Google Web App tidak valid. Gunakan URL deployment yang berakhiran /exec.",
+          );
           return;
         }
 
@@ -1556,12 +1698,16 @@
         const status = document.querySelector(
           'input[name="status"]:checked',
         ).value;
-        const keterangan = document.getElementById("keterangan-text").value;
+        const keterangan = document
+          .getElementById("keterangan-text")
+          .value.trim();
         const submitBtn = document.getElementById("submit-btn");
+
+        if (submitBtn.disabled) return;
 
         let terlambatInfo = "-";
         if (tipeAbsen === "Masuk") {
-          let lateMins = calculateLateMinutes();
+          const lateMins = calculateLateMinutes();
           terlambatInfo =
             lateMins > 0 ? `Terlambat ${lateMins} menit` : "Tepat Waktu";
         }
@@ -1569,6 +1715,7 @@
         submitBtn.innerText = "Mengirim Foto & Data...";
         submitBtn.disabled = true;
         submitBtn.classList.replace("bg-green-600", "bg-gray-400");
+        hideSubmitStatus();
 
         const now = new Date();
         const timestampFull = now.toLocaleString("id-ID", {
@@ -1579,62 +1726,118 @@
 
         const newRecord = {
           date: timestampFull,
-          dateStr: dateOnlyStr,
           nis: currentSessionUser.nis,
           name: currentSessionUser.name,
           class: currentSessionUser.class,
           tipe_absen: tipeAbsen,
           status: status,
           terlambat: terlambatInfo,
-          keterangan: status === "Hadir" ? "-" : keterangan,
+          keterangan: status === "Hadir" ? "-" : keterangan || "-",
           jarak: userDistance + " Meter",
           fileName: fileName,
           mimeType: fileMimeType,
           fileData: fileBase64,
         };
 
-        fetch(WEB_APP_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(newRecord),
-        })
-          .then(() => {
-            alert(
-              `Absensi ${tipeAbsen} BERHASIL dikirim!\nJarak Anda: ${userDistance}m dari pusat sekolah.`,
-            );
-
-            let totalHistory =
-              JSON.parse(localStorage.getItem("attendance_records")) || [];
-            totalHistory.unshift({
-              date: timestampFull,
-              dateStr: dateOnlyStr,
-              nis: currentSessionUser.nis,
-              tipe: tipeAbsen,
-              status: status,
-              infoTambahan: `${tipeAbsen === "Masuk" ? terlambatInfo : keterangan} (${userDistance}m)`,
-            });
-            localStorage.setItem(
-              "attendance_records",
-              JSON.stringify(totalHistory),
-            );
-
-            fileBase64 = null;
-            fileName = null;
-            fileMimeType = null;
-            document.getElementById("file-upload").value = "";
-            document.getElementById("keterangan-text").value = "";
-            document
-              .getElementById("preview-container")
-              .classList.add("hidden");
-
-            checkAttendanceRules();
-            renderAttendanceHistory();
-          })
-          .catch(() => alert("Gagal mengirim absensi. Cek koneksi internet."))
-          .finally(() => {
-            checkAttendanceRules();
+        try {
+          // JANGAN pakai mode: "no-cors". Dengan mode cors + Content-Type text/plain,
+          // browser mengirim "simple request" (tanpa preflight OPTIONS yang tidak
+          // didukung Apps Script), tetapi status & body respons tetap bisa dibaca.
+          const response = await fetch(WEB_APP_URL, {
+            method: "POST",
+            mode: "cors",
+            redirect: "follow",
+            cache: "no-store",
+            headers: {
+              "Content-Type": "text/plain;charset=utf-8",
+            },
+            body: JSON.stringify(newRecord),
           });
+
+          const rawText = await response.text();
+          let result = null;
+          try {
+            result = JSON.parse(rawText);
+          } catch (parseError) {
+            throw new Error(
+              `Respons server bukan JSON (HTTP ${response.status}). ` +
+                `Pastikan deployment Web App sudah versi terbaru, ` +
+                `"Execute as: Me", dan "Who has access: Anyone". ` +
+                `Cuplikan respons: ${rawText.slice(0, 200) || "(kosong)"}`,
+            );
+          }
+
+          if (!response.ok) {
+            throw new Error(
+              `Server merespons HTTP ${response.status}: ` +
+                (result && result.message ? result.message : rawText),
+            );
+          }
+
+          if (!result || result.status !== "success") {
+            throw new Error(
+              (result && result.message) ||
+                "Server tidak mengonfirmasi bahwa absensi tersimpan.",
+            );
+          }
+
+          // Riwayat lokal hanya disimpan setelah server benar-benar sukses.
+          let totalHistory =
+            JSON.parse(localStorage.getItem("attendance_records")) || [];
+          totalHistory.unshift({
+            date: timestampFull,
+            dateStr: dateOnlyStr,
+            nis: currentSessionUser.nis,
+            tipe: tipeAbsen,
+            status: status,
+            infoTambahan: `${tipeAbsen === "Masuk" ? terlambatInfo : keterangan || "-"} (${userDistance}m)`,
+          });
+          localStorage.setItem(
+            "attendance_records",
+            JSON.stringify(totalHistory),
+          );
+
+          let successMessage =
+            `Absensi ${tipeAbsen} BERHASIL dikirim & tersimpan!` +
+            `\nJarak Anda: ${userDistance}m dari pusat sekolah.` +
+            (result.row ? `\nBaris spreadsheet: ${result.row}` : "") +
+            (result.version ? `\nVersi server: ${result.version}` : "");
+          if (result.warning) {
+            successMessage += `\nCatatan: ${result.warning}`;
+          }
+
+          setSubmitStatus(successMessage, "success");
+          alert(
+            `Absensi ${tipeAbsen} BERHASIL dikirim!\nJarak Anda: ${userDistance}m dari pusat sekolah.`,
+          );
+
+          document.getElementById("keterangan-text").value = "";
+          resetAttachment(true);
+
+          checkAttendanceRules();
+          renderAttendanceHistory();
+        } catch (error) {
+          console.error("Gagal mengirim absensi:", error);
+
+          let message =
+            error && error.message ? error.message : String(error);
+          if (error instanceof TypeError) {
+            message =
+              "Tidak dapat terhubung ke Web App / request diblokir CORS. " +
+              'Pastikan URL /exec benar, deployment diatur "Anyone", dan sudah deploy versi terbaru. Detail: ' +
+              message;
+          }
+
+          setSubmitStatus("GAGAL menyimpan absensi: " + message, "error");
+          alert("Gagal mengirim absensi:\n" + message);
+
+          // Kembalikan tombol ke kondisi yang sesuai aturan absensi.
+          submitBtn.classList.remove("bg-gray-400");
+          submitBtn.classList.add("bg-green-600");
+          submitBtn.disabled = false;
+          submitBtn.innerText = "Kirim Absensi";
+          validateForm();
+        }
       }
 
       function renderAttendanceHistory() {
